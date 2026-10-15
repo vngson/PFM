@@ -3,12 +3,10 @@
 // Server Actions cho recurring_transactions CRUD + manual generate.
 // Mọi action: (1) zod re-validate, (2) auth check, (3) RLS enforce tự động.
 // `generateFromRecurring`: insert transaction cho kỳ đến hạn, advance next_run_at.
-// `getOccurrencesForMonth`: query occurrences của 1 tháng (YYYY-MM) cho calendar view.
 
 import { revalidatePath } from 'next/cache';
-import { getRecurringOccurrences } from './calendar';
 import * as m from '@/paraglide/messages';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getRequestUser } from '@/lib/supabase/server';
 import { recurringSchema } from './schema';
 import type { RecurringInput } from './schema';
 import { advanceDate, todayIso } from './frequency';
@@ -58,9 +56,7 @@ export type ActionState = {
 
 async function requireUser() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getRequestUser();
   if (!user) {
     throw new Error(m.common_unauthorized());
   }
@@ -348,13 +344,4 @@ export async function generateAllDue(): Promise<{ inserted: number; ruleCount: n
     inserted += res.inserted;
   }
   return { inserted, ruleCount: dueRules.length };
-}
-
-/** Wrapper cho calendar view: fetch occurrences của 1 tháng (YYYY-MM).
- *  Validate input để chặn injection / malformed payload. */
-export async function getOccurrencesForMonth(
-  month: string,
-): Promise<Awaited<ReturnType<typeof getRecurringOccurrences>>> {
-  if (!/^\d{4}-\d{2}$/.test(month)) return [];
-  return getRecurringOccurrences(month);
 }

@@ -1,20 +1,9 @@
 'use client';
 
-// MonthPicker: 2 nút ‹ › để chuyển tháng qua lại, hiển thị tháng hiện đang xem.
-// URL-driven: bấm prev/next sẽ push ?month=YYYY-MM mới, reset cursor `before`
-// + search `q` (vì giao dịch + summary của tháng mới không liên quan tới cursor
-// của tháng cũ).
-//
-// Pattern wrapper: MonthPicker quản lý `useTransition` và toggle giữa `children`
-// (content thật) và `loading` (skeleton) dựa trên `pending`. Khi user bấm prev/next:
-//   - pending=true ngay lập tức → render `loading` skeleton thay cho children
-//   - RSC mới resolve xong → pending=false → render children với data tháng mới
-// Đảm bảo user LUÔN thấy skeleton flash khi chuyển tháng (không phụ thuộc
-// Next.js cache behavior của Suspense với soft navigation).
-// Format label dùng locale-aware formatter (vi → "Tháng 9/2026", en → "Sep 2026").
+// Keep the previous month visible during URL navigation; skeletons are for initial loading.
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useTransition, type ReactNode } from 'react';
+import { Suspense, useTransition, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -26,7 +15,7 @@ interface MonthPickerProps {
   month: string;
   /** Nội dung sẽ hiển thị khi RSC đã resolve (data tháng). */
   children: ReactNode;
-  /** Skeleton hiển thị khi đang chuyển tháng (pending=true). */
+  /** Initial loading fallback. */
   loading: ReactNode;
 }
 
@@ -40,6 +29,7 @@ export function MonthPicker({ month, children, loading }: MonthPickerProps) {
     params.set('month', nextMonth);
     // Reset cursor + search vì dataset tháng mới hoàn toàn khác.
     params.delete('before');
+    params.delete('page');
     params.delete('q');
     startTransition(() => {
       router.push(`?${params.toString()}`, { scroll: false });
@@ -93,8 +83,11 @@ export function MonthPicker({ month, children, loading }: MonthPickerProps) {
           {pending ? <Loader2 className="size-4 animate-spin" /> : <ChevronRight className="size-4" />}
         </button>
       </div>
-      {/* Toggle giữa skeleton (khi pending) và content thật (RSC đã resolve). */}
-      <div aria-busy={pending}>{pending ? loading : children}</div>
+      {/* Keep the old month and its label together while the next month loads. */}
+      <div aria-busy={pending} inert={pending}
+        className={cn('space-y-6 transition-opacity', pending && 'opacity-60')}>
+        <Suspense fallback={loading}>{children}</Suspense>
+      </div>
     </div>
   );
 }

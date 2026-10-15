@@ -49,6 +49,7 @@ import { deleteTransaction } from './actions';
 import { notify } from '@/lib/toast';
 import { formatCurrency, getNumberLocale } from '@/lib/format';
 import * as m from '@/paraglide/messages';
+import { reportingType } from '@/lib/transactions/reporting';
 
 interface AccountLite {
   id: string;
@@ -117,8 +118,9 @@ export function TransactionList({
       const d = row.occurred_at.slice(0, 10);
       const bucket = map.get(d) ?? { rows: [], income: 0, expense: 0 };
       bucket.rows.push(row);
-      if (row.type === 'income') bucket.income += Number(row.amount);
-      else if (row.type === 'expense') bucket.expense += Number(row.amount);
+      const type = reportingType(row);
+      if (type === 'income') bucket.income += Number(row.amount);
+      else if (type === 'expense') bucket.expense += Number(row.amount);
       map.set(d, bucket);
     }
     return Array.from(map.entries())
@@ -203,15 +205,14 @@ export function TransactionList({
               để tránh columns tràn ngang viewport 768-1023px. */}
           <div className="space-y-2 p-2 lg:hidden">
             {group.rows.map((row) => {
-              const meta = TYPE_META[row.type];
+              const type = reportingType(row);
+              const meta = TYPE_META[type];
               const CatIcon = row.category ? getIcon(row.category.icon_name) : null;
-              // Chỉ income/expense mới có +/- amount trực tiếp. Transfer là row
-              // đặc biệt (legacy): hiển thị ⇄ (neutral). Transfer mới không có
-              // type='transfer' nữa — chỉ là 2 row income+expense bình thường.
+              // Keep the account's debit/credit direction; the badge/color uses reporting type.
               const sign = row.type === 'income' ? '+' : row.type === 'expense' ? '−' : '⇄';
               const fallbackColor =
-                row.type === 'income' ? '#7fb069' : row.type === 'expense' ? '#ff4d4d' : '#64748b';
-              const displayLabel = row.category?.name ?? TYPE_META[row.type].label();
+                type === 'income' ? '#7fb069' : type === 'expense' ? '#ff4d4d' : '#64748b';
+              const displayLabel = row.category?.name ?? meta.label();
               return (
                 <div
                   key={row.id}
@@ -225,7 +226,7 @@ export function TransactionList({
                   >
                     {CatIcon ? (
                       <CatIcon className="size-3" />
-                    ) : row.type === 'transfer' ? (
+                    ) : type === 'transfer' ? (
                       <ArrowLeftRight className="size-3" />
                     ) : row.type === 'income' ? (
                       <ArrowDownLeft className="size-3" />
@@ -306,12 +307,13 @@ export function TransactionList({
             <Table>
               <TableBody>
                 {group.rows.map((row) => {
-                  const meta = TYPE_META[row.type];
+                  const type = reportingType(row);
+                  const meta = TYPE_META[type];
                   const CatIcon = row.category ? getIcon(row.category.icon_name) : null;
                   const AccIcon = getIcon(row.account.icon_name ?? '');
                   const sign = row.type === 'income' ? '+' : row.type === 'expense' ? '−' : '⇄';
-                  const isTransfer = row.type === 'transfer';
-                  const displayLabel = row.category?.name ?? TYPE_META[row.type].label();
+                  const isTransfer = type === 'transfer';
+                  const displayLabel = row.category?.name ?? meta.label();
                   return (
                     <TableRow key={row.id}>
                       <TableCell>
@@ -321,7 +323,7 @@ export function TransactionList({
                             style={{
                               backgroundColor:
                                 row.category?.color ??
-                                (row.type === 'income' ? '#7fb069' : row.type === 'expense' ? '#ff4d4d' : '#64748b'),
+                                (type === 'income' ? '#7fb069' : type === 'expense' ? '#ff4d4d' : '#64748b'),
                             }}
                             aria-hidden="true"
                           >
@@ -350,7 +352,7 @@ export function TransactionList({
                                 </>
                               ) : null}
                             </div>
-                            {isTransfer ? null : (
+                            {row.type === 'transfer' ? null : (
                               <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                                 <span
                                   className="inline-flex size-3 shrink-0 items-center justify-center border border-border"

@@ -4,7 +4,8 @@
 // Fetch accounts + categories song song để cấp cho QuickAddDialog (FAB).
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
+import { getRequestUser } from '@/lib/supabase/server';
+import { getAccountRows, getCategoryRows } from '@/lib/supabase/queries';
 import { NavLinks } from '@/features/dashboard/nav-links';
 import { MobileNav, QuickAddFab } from '@/features/dashboard/mobile-nav';
 import { BrandLogo } from '@/components/branding/brand-logo';
@@ -25,10 +26,7 @@ export default async function ProtectedLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getRequestUser();
 
   if (!user) {
     // Locale-aware login redirect.
@@ -36,20 +34,10 @@ export default async function ProtectedLayout({
   }
 
   // Parallel fetch cho QuickAddDialog FAB.
-  const [{ data: accounts }, { data: categories }] = await Promise.all([
-    supabase
-      .from('accounts')
-      .select('id, name, currency_code, color, icon_name')
-      .eq('user_id', user.id)
-      .eq('is_archived', false)
-      .order('name', { ascending: true }),
-    supabase
-      .from('categories')
-      .select('id, name, type, icon_name, color')
-      .eq('user_id', user.id)
-      .order('type', { ascending: true })
-      .order('name', { ascending: true }),
+  const [allAccounts, categories] = await Promise.all([
+    getAccountRows(), getCategoryRows(),
   ]);
+  const accounts = allAccounts.filter((account) => !account.is_archived);
 
   // min-h-dvh (dynamic viewport height) thay vì min-h-svh để layout root
 // theo visible viewport hiện tại, kể cả khi mobile address bar ẩn/hiện.

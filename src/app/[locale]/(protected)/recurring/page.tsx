@@ -22,7 +22,6 @@ import {
   generateAllDue,
   listRecurring,
 } from '@/features/recurring/actions';
-import { getRecurringOccurrences } from '@/features/recurring/calendar';
 import { RecurringForm } from '@/features/recurring/recurring-form';
 import { GenerateAllButton } from '@/features/recurring/generate-all-button';
 import { ViewTabs } from '@/features/recurring/view-tabs';
@@ -45,12 +44,11 @@ function currentMonth(): string {
 export default async function RecurringPage() {
   const month = currentMonth();
 
-  // Parallel fetch: rules + accounts + categories + occurrences tháng hiện tại
-  const [rules, accounts, categories, occurrences] = await Promise.all([
+  // Shared account/category queries also serve the layout's quick-add form.
+  const [rules, accounts, categories] = await Promise.all([
     listRecurring(true), // include cả inactive để user thấy rule đã tạm dừng
     listActiveAccounts(),
     listCategoriesForSelect(),
-    getRecurringOccurrences(month),
   ]);
 
   const today = todayIso();
@@ -119,7 +117,6 @@ export default async function RecurringPage() {
           rules={rules}
           accounts={accounts}
           categories={categories}
-          monthlyOccurrences={occurrences}
           initialMonth={month}
         />
       )}

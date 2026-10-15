@@ -137,7 +137,7 @@ export function DatePicker({
     : (placeholder ?? m.date_picker_placeholder());
 
   return (
-    <div className={cn("relative", className)}>
+    <div className={cn("relative min-w-0", className)}>
       {/* Hidden input cho form submit. */}
       <input
         type="hidden"
@@ -153,14 +153,14 @@ export function DatePicker({
           aria-label={triggerText}
           className={cn(
             "flex h-10 w-full items-center justify-between gap-2 border-2 border-border bg-background px-3 py-2 text-left font-body text-sm transition-all outline-none select-none",
-            "hover:shadow-brutal-sm hover:-translate-x-[1px] hover:-translate-y-[1px]",
-            "focus-visible:translate-x-[2px] focus-visible:translate-y-[2px] focus-visible:shadow-brutal-sm",
+            "hover:shadow-brutal-sm sm:hover:-translate-x-[1px] sm:hover:-translate-y-[1px]",
+            "sm:focus-visible:translate-x-[2px] sm:focus-visible:translate-y-[2px] focus-visible:shadow-brutal-sm",
             "data-[disabled]:pointer-events-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
             "aria-invalid:border-destructive",
             !selected && "text-muted-foreground",
           )}
         >
-          <span className="flex flex-1 items-center gap-2 whitespace-nowrap font-mono">
+          <span className="flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap font-mono">
             <CalendarIcon className="size-4 shrink-0" />
             <span className="truncate">{triggerText}</span>
           </span>

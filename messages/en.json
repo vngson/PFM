@@ -1,5 +1,12 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "transactions_pagination_label": "Transaction pagination",
+  "transactions_pagination_status": "Page {page}/{pages} · {count} transactions",
+  "transactions_page_prev": "Previous page",
+  "transactions_page_next": "Next page",
+  "transactions_page_number": "Page {page}",
+  "recurring_calendar_load_error": "Could not load this month. Please try again.",
+  "common_retry_action": "Retry",
   "app_tagline": "Simple and effective personal finance management.",
   "nav_overview": "Overview",
   "nav_transactions": "Transactions",

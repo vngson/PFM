@@ -1,17 +1,15 @@
 'use client';
 
 // FilterChipRow: chip pill để filter theo type giao dịch.
-// URL-driven: click chip sẽ push ?type=income|expense để shareable URL.
-// "Tất cả" chip → clear param. Không có chip transfer — chuyển tiền giữa 2 account
-// cùng user không cần filter riêng; xem giao dịch chuyển tiền ở tab account detail.
+// URL-driven filters distinguish actual income/expenses from internal movements.
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTransition } from 'react';
-import { ArrowDownLeft, ArrowUpRight, ListFilter } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ListFilter } from 'lucide-react';
 
 import type { Transaction } from '@/types/database';
 import * as m from '@/paraglide/messages';
 
-const TYPE_VALUES = ['income', 'expense'] as const satisfies readonly Transaction['type'][];
+const TYPE_VALUES = ['income', 'expense', 'transfer'] as const satisfies readonly Transaction['type'][];
 
 interface ChipDef {
   value: Transaction['type'] | null;
@@ -23,6 +21,7 @@ const CHIPS: ChipDef[] = [
   { value: null, label: () => m.transactions_filter_all_chip(), icon: ListFilter },
   { value: 'income', label: () => m.transactions_filter_income_chip(), icon: ArrowDownLeft },
   { value: 'expense', label: () => m.transactions_filter_expense_chip(), icon: ArrowUpRight },
+  { value: 'transfer', label: () => m.transactions_type_transfer(), icon: ArrowLeftRight },
 ];
 
 interface FilterChipRowProps {
@@ -41,8 +40,9 @@ export function FilterChipRow({ currentType }: FilterChipRowProps) {
     } else {
       params.set('type', value);
     }
-    // Reset cursor + search khi đổi filter
+    // Keep search, reset pagination when changing type.
     params.delete('before');
+    params.delete('page');
     startTransition(() => {
       router.push(`?${params.toString()}`, { scroll: false });
     });

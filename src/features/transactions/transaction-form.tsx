@@ -31,6 +31,7 @@ import {
 
 import { getIcon } from '@/features/categories/icon-catalog';
 import { useDialogFormState } from '@/lib/hooks/use-dialog-form-state';
+import { trackFormViewport } from '@/lib/form-viewport';
 import { notify } from '@/lib/toast';
 import type { Account, Category, Transaction } from '@/types/database';
 import {
@@ -182,7 +183,10 @@ export function TransactionForm({
       {showTrigger ? (
         <DialogTrigger render={triggerButton as React.ReactElement} />
       ) : null}
-      <DialogContent className="overflow-y-auto sm:max-h-[90vh] sm:max-w-lg">
+      <DialogContent
+        ref={trackFormViewport}
+        className="overflow-x-hidden overflow-y-auto max-sm:top-[calc(var(--form-viewport-top,0px)+1rem)] max-sm:left-4 max-sm:right-4 max-sm:w-auto max-sm:max-w-none max-sm:max-h-[calc(var(--form-viewport-height,100dvh)-2rem)] max-sm:translate-x-0 max-sm:translate-y-0 sm:max-h-[90vh] sm:max-w-lg"
+      >
         <DialogHeader>
           <DialogTitle>
             {isEdit ? m.transactions_form_edit_title() : m.transactions_form_create_title()}
@@ -203,6 +207,8 @@ export function TransactionForm({
             <div className="space-y-2">
               <Label htmlFor="type">{m.transactions_form_type_label()}</Label>
               <Select
+                // The parent dialog owns scroll locking; nested selects only position their list.
+                modal={false}
                 name="type"
                 items={TYPE_ITEMS}
                 value={type}
@@ -211,7 +217,7 @@ export function TransactionForm({
                 <SelectTrigger id="type" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent alignItemWithTrigger={false} align="start">
                   {TYPE_ITEMS.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
                       {item.label}
@@ -230,6 +236,7 @@ export function TransactionForm({
               <Label htmlFor="account_id">{m.transactions_form_account_label()}</Label>
               <input type="hidden" name="account_id" value={accountId} />
               <Select
+                modal={false}
                 value={accountId}
                 items={accounts.map((a) => ({ value: a.id, label: a.name }))}
                 onValueChange={(v) => v && setAccountId(v)}
@@ -237,7 +244,7 @@ export function TransactionForm({
                 <SelectTrigger id="account_id" className="w-full">
                   <SelectValue placeholder={m.transactions_form_account_label()} />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent alignItemWithTrigger={false} align="start">
                   {accounts.length === 0 ? (
                     <SelectItem value="__empty__" disabled>
                       {m.transactions_form_no_accounts()}
@@ -277,11 +284,11 @@ export function TransactionForm({
                   name="category_id"
                   value={categoryId}
                 />
-                <Select value={categoryValue} items={[{ value: FIRST_ACCOUNT, label: m.transactions_no_category() }, ...filteredCategories.map((c) => ({ value: c.id, label: c.name }))]} onValueChange={(v) => v && setCategoryId(v === FIRST_ACCOUNT ? '' : v)}>
+                <Select modal={false} value={categoryValue} items={[{ value: FIRST_ACCOUNT, label: m.transactions_no_category() }, ...filteredCategories.map((c) => ({ value: c.id, label: c.name }))]} onValueChange={(v) => v && setCategoryId(v === FIRST_ACCOUNT ? '' : v)}>
                   <SelectTrigger id="category_id" className="w-full">
                     <SelectValue placeholder={m.transactions_form_category_label()} />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent alignItemWithTrigger={false} align="start">
                     <SelectItem value={FIRST_ACCOUNT}>{m.transactions_no_category()}</SelectItem>
                     {filteredCategories.length === 0 ? (
                       <SelectItem value="__empty_cat__" disabled>
@@ -324,6 +331,7 @@ export function TransactionForm({
                   id="amount"
                   name="amount"
                   type="number"
+                  inputMode="decimal"
                   step="any"
                   min="0"
                   defaultValue={transaction?.amount ?? ''}

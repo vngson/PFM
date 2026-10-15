@@ -7,6 +7,8 @@
 import { revalidatePath } from 'next/cache';
 import * as m from '@/paraglide/messages';
 import { createClient } from '@/lib/supabase/server';
+import { reportingType } from '@/lib/transactions/reporting';
+import { readAllRows } from '@/lib/supabase/read-all';
 import { budgetSchema } from './schema';
 import type { BudgetInput } from './schema';
 import { monthToPeriod } from './period';
@@ -160,7 +162,7 @@ export async function listBudgetsWithSpent(month: string): Promise<BudgetWithSpe
   const end = `${y}-${String(m).padStart(2, '0')}-${lastDay}`;
 
   // Parallel: budgets + expense transactions trong tháng
-  const [budgetsRes, txnsRes] = await Promise.all([
+  const [budgetsRes, txns] = await Promise.all([
     supabase
       .from('budgets')
       .select(
@@ -169,21 +171,22 @@ export async function listBudgetsWithSpent(month: string): Promise<BudgetWithSpe
       .eq('user_id', user.id)
       .eq('period_month', period)
       .order('created_at', { ascending: true }),
-    supabase
+    readAllRows(supabase
       .from('transactions')
-      .select('category_id, amount')
+      .select('type, category_id, amount, note, category:categories(name, withdrawal_fee)')
       .eq('user_id', user.id)
       .eq('type', 'expense')
       .gte('occurred_at', start)
       .lte('occurred_at', end)
-      .not('category_id', 'is', null),
+      .not('category_id', 'is', null)
+      .order('id')),
   ]);
 
   if (budgetsRes.error) throw new Error(budgetsRes.error.message);
-  if (txnsRes.error) throw new Error(txnsRes.error.message);
 
   const spentByCategory = new Map<string, number>();
-  for (const t of txnsRes.data ?? []) {
+  for (const t of txns) {
+    if (reportingType(t) === 'transfer') continue;
     if (!t.category_id) continue;
     spentByCategory.set(
       t.category_id,

@@ -2,6 +2,7 @@
 // Đọc/ghi cookies qua Next.js cookies() API
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 
 /**
  * Lấy Supabase client phía server. Tự động forward cookies từ request
@@ -9,7 +10,7 @@ import { cookies } from 'next/headers';
  *
  * Lưu ý: trong Next.js 15 `cookies()` là async — phải await.
  */
-export async function createClient() {
+export const createClient = cache(async function createClient() {
   const cookieStore = await cookies();
 
   return createServerClient(
@@ -33,4 +34,11 @@ export async function createClient() {
       },
     },
   );
-}
+});
+
+// React cache is scoped to one server render, never shared between users/requests.
+export const getRequestUser = cache(async () => {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  return user;
+});

@@ -6,7 +6,11 @@
 
 import { revalidatePath } from 'next/cache';
 import * as m from '@/paraglide/messages';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getRequestUser } from '@/lib/supabase/server';
+import { getAccountRows, getCategoryRows, getMonthTransactions } from '@/lib/supabase/queries';
+import { reportingType } from '@/lib/transactions/reporting';
+import { pageWindow } from './pagination';
+import { readAllRows } from '@/lib/supabase/read-all';
 import { transactionSchema } from './schema';
 import type { TransactionInput } from './schema';
 import type { Account, Transaction } from '@/types/database';
@@ -19,9 +23,7 @@ export type ActionState = {
 
 async function requireUser() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getRequestUser();
   if (!user) {
     throw new Error(m.common_unauthorized());
   }
@@ -51,15 +53,7 @@ function formDataToObject(fd: FormData): Record<string, string> {
 
 /** Lấy list account active của user — dùng cho dropdown trong form và tên hiển thị trong list. */
 export async function listActiveAccounts(): Promise<Pick<Account, 'id' | 'name' | 'type' | 'currency_code' | 'color' | 'icon_name'>[]> {
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from('accounts')
-    .select('id, name, type, currency_code, color, icon_name')
-    .eq('user_id', user.id)
-    .eq('is_archived', false)
-    .order('name', { ascending: true });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as Pick<Account, 'id' | 'name' | 'type' | 'currency_code' | 'color' | 'icon_name'>[];
+  return (await getAccountRows()).filter((account) => !account.is_archived);
 }
 
 export async function createTransaction(
@@ -177,6 +171,7 @@ interface ListFilters {
   /** Cursor pagination: chỉ lấy txns occurred_at < before */
   before?: string; // YYYY-MM-DD
   limit?: number;
+  page?: number;
 }
 
 export interface TransactionListResult {
@@ -186,6 +181,9 @@ export interface TransactionListResult {
   })[];
   /** Có còn txns cũ hơn `before` không? */
   hasMore: boolean;
+  totalCount: number;
+  page: number;
+  pageCount: number;
 }
 
 /** Lấy danh sách transaction của user, có thể filter theo tháng / account / category / type / search / cursor. */
@@ -198,12 +196,13 @@ export async function listTransactions(
   let q = supabase
     .from('transactions')
     .select(
-      '*, account:accounts(id, name, currency_code, color, icon_name), category:categories(id, name, icon_name, color, type)',
+      '*, account:accounts(id, name, currency_code, color, icon_name), category:categories(id, name, icon_name, color, type, withdrawal_fee)',
+      { count: 'exact' },
     )
     .eq('user_id', user.id)
     .order('occurred_at', { ascending: false })
     .order('created_at', { ascending: false })
-    .limit(limit + 1); // +1 để detect hasMore
+    .order('id', { ascending: false });
 
   if (filters.month) {
     // month = 'YYYY-MM' → khoảng [YYYY-MM-01, YYYY-MM-last]
@@ -219,7 +218,6 @@ export async function listTransactions(
     q = q.eq('account_id', filters.account_id);
   }
   if (filters.category_id) q = q.eq('category_id', filters.category_id);
-  if (filters.type) q = q.eq('type', filters.type);
   if (filters.before) q = q.lt('occurred_at', filters.before);
   if (filters.q && filters.q.trim()) {
     // ilike trên note; % là wildcard, %q% chứa q. Supabase không escape %/_ → dùng raw.
@@ -227,10 +225,47 @@ export async function listTransactions(
     q = q.ilike('note', `%${escaped}%`);
   }
 
-  const { data, error } = await q;
-  if (error) throw new Error(error.message);
-  const rows = ((data ?? []) as never[]).slice(0, limit);
-  return { rows, hasMore: (data ?? []).length > limit };
+  if (filters.month && !filters.q?.trim() && !filters.account_id && !filters.category_id && !filters.before) {
+    // Share the lightweight month query with the summary; fetch full details
+    // only for the current page, even when filtering internal movements.
+    const monthRows = await getMonthTransactions(filters.month);
+    const matching = filters.type
+      ? monthRows.filter((row) => reportingType(row) === filters.type) : monthRows;
+    const { page, pageCount, offset } = pageWindow(filters.page ?? 1, matching.length, limit);
+    const ids = matching.slice(offset, offset + limit).map((row) => row.id);
+    if (ids.length === 0) return { rows: [], totalCount: 0, page, pageCount, hasMore: false };
+    const { data, error } = await q.in('id', ids).range(0, limit - 1);
+    if (error) throw new Error(error.message);
+    return {
+      rows: (data ?? []) as unknown as TransactionListResult['rows'],
+      totalCount: matching.length, page, pageCount, hasMore: page < pageCount,
+    };
+  }
+
+  if (filters.type) {
+    if (filters.type !== 'transfer') q = q.eq('type', filters.type);
+    // Legacy transfers are debit/credit rows: filter by reporting semantics
+    // before counting/paging, including months exceeding Supabase's row cap.
+    const allRows = await readAllRows(q) as unknown as TransactionListResult['rows'];
+    const matching = allRows.filter((row) => reportingType(row) === filters.type);
+    const { page, pageCount, offset } = pageWindow(filters.page ?? 1, matching.length, limit);
+    return {
+      rows: matching.slice(offset, offset + limit),
+      totalCount: matching.length, page, pageCount, hasMore: page < pageCount,
+    };
+  }
+
+  // Count from a valid range first: PostgREST rejects offsets beyond the last row.
+  const counted = await q.range(0, 0);
+  if (counted.error) throw new Error(counted.error.message);
+  const totalCount = counted.count ?? 0;
+  const { page, pageCount, offset } = pageWindow(filters.page ?? 1, totalCount, limit);
+  const result = await q.range(offset, offset + limit - 1);
+  if (result.error) throw new Error(result.error.message);
+  return {
+    rows: (result.data ?? []) as unknown as TransactionListResult['rows'],
+    totalCount, page, pageCount, hasMore: page < pageCount,
+  };
 }
 
 export type TransactionSummary = {
@@ -244,24 +279,7 @@ export type TransactionSummary = {
 
 /** Tính tổng thu/chi theo tháng, group theo currency (vì user có thể có nhiều loại tiền). */
 export async function getMonthSummary(month: string): Promise<TransactionSummary> {
-  const { supabase, user } = await requireUser();
-
-  const [y, m] = month.split('-').map(Number);
-  if (!y || !m) {
-    return { month, income: 0, expense: 0, net: 0, count: 0, byCurrency: {} };
-  }
-  const start = `${y}-${String(m).padStart(2, '0')}-01`;
-  const lastDay = new Date(y, m, 0).getDate();
-  const end = `${y}-${String(m).padStart(2, '0')}-${lastDay}`;
-
-  const { data, error } = await supabase
-    .from('transactions')
-    .select('type, amount, account:accounts(currency_code)')
-    .eq('user_id', user.id)
-    .gte('occurred_at', start)
-    .lte('occurred_at', end);
-
-  if (error) throw new Error(error.message);
+  const data = await getMonthTransactions(month);
 
   const byCurrency: Record<string, { income: number; expense: number; net: number; count: number }> = {};
   let totalIncome = 0;
@@ -274,10 +292,11 @@ export async function getMonthSummary(month: string): Promise<TransactionSummary
     const bucket = byCurrency[code]!;
     bucket.count += 1;
     totalCount += 1;
-    if (row.type === 'income') {
+    const type = reportingType(row);
+    if (type === 'income') {
       bucket.income += Number(row.amount);
       totalIncome += Number(row.amount);
-    } else if (row.type === 'expense') {
+    } else if (type === 'expense') {
       bucket.expense += Number(row.amount);
       totalExpense += Number(row.amount);
     }
@@ -298,13 +317,5 @@ export async function getMonthSummary(month: string): Promise<TransactionSummary
 export async function listCategoriesForSelect(): Promise<
   Pick<Category, 'id' | 'name' | 'type' | 'icon_name' | 'color'>[]
 > {
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from('categories')
-    .select('id, name, type, icon_name, color')
-    .eq('user_id', user.id)
-    .order('type', { ascending: true })
-    .order('name', { ascending: true });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as Pick<Category, 'id' | 'name' | 'type' | 'icon_name' | 'color'>[];
+  return getCategoryRows();
 }

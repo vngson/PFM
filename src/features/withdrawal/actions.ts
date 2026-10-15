@@ -27,7 +27,8 @@
 
 import { revalidatePath } from 'next/cache';
 import * as m from '@/paraglide/messages';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getRequestUser } from '@/lib/supabase/server';
+import { getAccountRows, getCategoryRows } from '@/lib/supabase/queries';
 import { withdrawalSchema } from './schema';
 import type { WithdrawalInput } from './schema';
 import type { Account, Category } from '@/types/database';
@@ -39,9 +40,7 @@ export type ActionState = {
 
 async function requireUser() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getRequestUser();
   if (!user) {
     throw new Error(m.common_unauthorized());
   }
@@ -334,7 +333,7 @@ export async function createWithdrawal(
   }
 
   // 1 round-trip insert toàn bộ row → trigger tự cập nhật current_balance atomic.
-  const { error: insErr } = await supabase.from('transactions').insert(rows);
+  const { error: insErr } = await supabase.from('transactions').insert(rows.filter((row) => row.amount > 0));
   if (insErr) {
     if (insErr.code === '23514') {
       return { error: m.action_err_check_violation() };
@@ -353,17 +352,9 @@ export async function createWithdrawal(
 export async function listAtmFeeCategories(): Promise<
   Pick<Category, 'id' | 'name' | 'icon_name' | 'color' | 'withdrawal_fee'>[]
 > {
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from('categories')
-    .select('id, name, icon_name, color, withdrawal_fee')
-    .eq('user_id', user.id)
-    .eq('type', 'expense')
-    .not('withdrawal_fee', 'is', null)
-    .order('withdrawal_fee', { ascending: true })
-    .order('name', { ascending: true });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as Pick<Category, 'id' | 'name' | 'icon_name' | 'color' | 'withdrawal_fee'>[];
+  return (await getCategoryRows())
+    .filter((category) => category.type === 'expense' && category.withdrawal_fee != null)
+    .sort((a, b) => a.withdrawal_fee! - b.withdrawal_fee! || a.name.localeCompare(b.name));
 }
 
 /** Lấy danh sách bank accounts (type='bank' hoặc 'ewallet'/'savings'/..., không phải cash, không archived).
@@ -371,18 +362,7 @@ export async function listAtmFeeCategories(): Promise<
 export async function listWithdrawalBankOptions(): Promise<
   Pick<Account, 'id' | 'name' | 'type' | 'currency_code' | 'color' | 'icon_name'>[]
 > {
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from('accounts')
-    .select('id, name, type, currency_code, color, icon_name')
-    .eq('user_id', user.id)
-    .eq('is_archived', false)
-    .neq('type', 'cash')
-    .order('type', { ascending: true })
-    .order('name', { ascending: true });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as Pick<
-    Account,
-    'id' | 'name' | 'type' | 'currency_code' | 'color' | 'icon_name'
-  >[];
+  return (await getAccountRows())
+    .filter((account) => !account.is_archived && account.type !== 'cash')
+    .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
 }

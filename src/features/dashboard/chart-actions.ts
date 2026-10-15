@@ -8,13 +8,14 @@
 // Tất cả đều chạy song song từ 1 page (dashboard) — không cần auth check riêng
 // (requireUser sẽ throw nếu session invalid → page.tsx catch).
 
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getRequestUser } from '@/lib/supabase/server';
+import { getAccountRows, getMonthTransactions } from '@/lib/supabase/queries';
+import { reportingType } from '@/lib/transactions/reporting';
+import { readAllRows } from '@/lib/supabase/read-all';
 
 async function requireUser() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getRequestUser();
   if (!user) throw new Error('Unauthorized');
   return { supabase, user };
 }
@@ -62,16 +63,17 @@ export async function getMonthlyTrend(monthsBack = 12): Promise<CurrencyTrend[]>
   const overallStart = buckets[0]?.start;
   if (!overallStart) return [];
 
-  const { data, error } = await supabase
+  const data = await readAllRows(supabase
     .from('transactions')
-    .select('type, amount, occurred_at, account:accounts(currency_code)')
+    .select('type, amount, occurred_at, note, category:categories(name, withdrawal_fee), account:accounts(currency_code)')
     .eq('user_id', user.id)
-    .gte('occurred_at', overallStart);
-  if (error) throw new Error(error.message);
+    .gte('occurred_at', overallStart)
+    .order('id'));
 
   // Group by (currency_code, month)
   const grouped: Record<string, Record<string, MonthlyTrendPoint>> = {};
   for (const row of data ?? []) {
+    if (reportingType(row) === 'transfer') continue;
     const code = (row as never as { account: { currency_code: string } | null }).account?.currency_code ?? 'VND';
     const occurredAt = String(row.occurred_at).slice(0, 10);
     const monthKey = occurredAt.slice(0, 7);
@@ -126,28 +128,14 @@ export interface CategoryBreakdownItem {
 
 /** Spending by category trong 1 tháng (expense only), sorted desc. */
 export async function getCategoryBreakdown(month: string): Promise<CategoryBreakdownItem[]> {
-  const { supabase, user } = await requireUser();
-  const [y, m] = month.split('-').map(Number);
-  if (!y || !m) return [];
-  const start = `${y}-${String(m).padStart(2, '0')}-01`;
-  const lastDay = new Date(y, m, 0).getDate();
-  const end = `${y}-${String(m).padStart(2, '0')}-${lastDay}`;
-
-  const { data, error } = await supabase
-    .from('transactions')
-    .select('amount, category:categories(id, name, icon_name, color)')
-    .eq('user_id', user.id)
-    .eq('type', 'expense')
-    .gte('occurred_at', start)
-    .lte('occurred_at', end)
-    .not('category_id', 'is', null);
-  if (error) throw new Error(error.message);
+  const data = await getMonthTransactions(month);
 
   const byCategory = new Map<
     string,
     { name: string; icon_name: string; color: string; amount: number }
   >();
   for (const row of data ?? []) {
+    if (reportingType(row) !== 'expense') continue;
     const cat = (row as never as { category: { id: string; name: string; icon_name: string; color: string } | null }).category;
     if (!cat) continue;
     const existing = byCategory.get(cat.id);
@@ -187,12 +175,5 @@ export interface AccountBalanceItem {
 
 /** Account balances hiện tại (account.current_balance đã được trigger update). */
 export async function getAccountBalances(): Promise<AccountBalanceItem[]> {
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from('accounts')
-    .select('id, name, currency_code, icon_name, color, current_balance, is_archived')
-    .eq('user_id', user.id)
-    .order('name', { ascending: true });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as AccountBalanceItem[];
+  return getAccountRows();
 }

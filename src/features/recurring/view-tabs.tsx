@@ -2,7 +2,7 @@
 
 // ViewTabs: toggle giữa List view + Calendar view cho recurring page.
 // - Default = list (giữ nguyên behavior).
-// - Calendar thì render RecurringCalendar với occurrences prop.
+// - Both panels stay mounted so switching tabs preserves the viewed month.
 //
 // Mobile (<md): full-width 50/50 segmented tabs (flex-1 mỗi tab), padding
 // nhỏ (px-3) cho fit icon + label trên 390px.
@@ -11,7 +11,7 @@
 import { useState, useTransition } from 'react';
 import { Calendar, List, Loader2 } from 'lucide-react';
 import { RecurringList } from './recurring-list';
-import { RecurringCalendar, type CalendarOccurrence } from './calendar-view';
+import { RecurringCalendar } from './calendar-view';
 import { cn } from '@/lib/utils';
 import * as m from '@/paraglide/messages';
 
@@ -19,7 +19,6 @@ interface ViewTabsProps {
   rules: React.ComponentProps<typeof RecurringList>['rules'];
   accounts: React.ComponentProps<typeof RecurringList>['accounts'];
   categories: React.ComponentProps<typeof RecurringList>['categories'];
-  monthlyOccurrences: CalendarOccurrence[];
   initialMonth: string;
 }
 
@@ -29,7 +28,6 @@ export function ViewTabs({
   rules,
   accounts,
   categories,
-  monthlyOccurrences,
   initialMonth,
 }: ViewTabsProps) {
   const [view, setView] = useState<View>('list');
@@ -62,6 +60,7 @@ export function ViewTabs({
           return (
             <button
               key={tab.key}
+              id={`tab-${tab.key}`}
               type="button"
               role="tab"
               aria-selected={isActive}
@@ -87,22 +86,19 @@ export function ViewTabs({
         })}
       </div>
 
-      {view === 'list' ? (
-        <div id="tab-panel-list" role="tabpanel" aria-labelledby="tab-list">
+        <div id="tab-panel-list" role="tabpanel" aria-labelledby="tab-list" hidden={view !== 'list'}>
           <RecurringList
             rules={rules}
             accounts={accounts}
             categories={categories}
           />
         </div>
-      ) : (
-        <div id="tab-panel-calendar" role="tabpanel" aria-labelledby="tab-calendar">
+        <div id="tab-panel-calendar" role="tabpanel" aria-labelledby="tab-calendar" hidden={view !== 'calendar'}>
           <RecurringCalendar
-            initialOccurrences={monthlyOccurrences}
+            rules={rules}
             initialMonth={initialMonth}
           />
         </div>
-      )}
     </div>
   );
 }

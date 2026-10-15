@@ -1,8 +1,10 @@
 // Dashboard chart sections — async server components tách ra để
 // cho phép Suspense streaming từng chart độc lập.
-// Parent page chỉ cần wrap với <Suspense fallback={<SkeletonCard/>}>.
+// Each section has its own boundary; pie and top categories share one promise.
 
 import { ChartCard } from '@/features/dashboard/chart-card';
+import { Suspense } from 'react';
+import { SkeletonCard } from '@/components/ui/skeleton-presets';
 import { MonthlyTrendLine } from '@/features/dashboard/monthly-trend-line';
 import { CategoryBreakdown } from '@/features/dashboard/category-breakdown';
 import { AccountBalances } from '@/features/dashboard/account-balances-bar';
@@ -20,15 +22,31 @@ interface SectionProps {
   m: number;
 }
 
-export async function DashboardCharts({ month, y, m: monthNum }: SectionProps) {
-  const [trend, categoryBreakdown, accountBalances] = await Promise.all([
-    getMonthlyTrend(12),
-    getCategoryBreakdown(month),
-    getAccountBalances(),
-  ]);
-
+export function DashboardCharts({ month, y, m: monthNum }: SectionProps) {
+  const trend = getMonthlyTrend(12);
+  const breakdown = getCategoryBreakdown(month);
+  const balances = getAccountBalances();
   return (
     <div className="grid gap-5 lg:grid-cols-2">
+      <Suspense fallback={<SkeletonCard rows={5} />}>
+        <TrendChart data={trend} />
+      </Suspense>
+      <Suspense fallback={<SkeletonCard rows={5} />}>
+        <SpendingChart data={breakdown} year={y} month={monthNum} />
+      </Suspense>
+      <Suspense fallback={<SkeletonCard rows={5} />}>
+        <BalanceChart data={balances} />
+      </Suspense>
+      <Suspense fallback={<SkeletonCard rows={5} />}>
+        <TopCategories data={breakdown} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function TrendChart({ data }: { data: ReturnType<typeof getMonthlyTrend> }) {
+  const trend = await data;
+  return (
       <ChartCard
         title={m.chart_trend_title()}
         subtitle={m.chart_trend_subtitle()}
@@ -36,13 +54,27 @@ export async function DashboardCharts({ month, y, m: monthNum }: SectionProps) {
       >
         <MonthlyTrendLine data={trend} />
       </ChartCard>
+  );
+}
+
+async function SpendingChart({ data, year, month }: {
+  data: ReturnType<typeof getCategoryBreakdown>; year: number; month: number;
+}) {
+  const categoryBreakdown = await data;
+  return (
       <ChartCard
-        title={m.chart_pie_title({ month: monthNum, year: y })}
+        title={m.chart_pie_title({ month, year })}
         subtitle={m.chart_pie_subtitle()}
         badge={m.chart_pie_badge()}
       >
         <CategoryBreakdown data={categoryBreakdown} />
       </ChartCard>
+  );
+}
+
+async function BalanceChart({ data }: { data: ReturnType<typeof getAccountBalances> }) {
+  const accountBalances = await data;
+  return (
       <ChartCard
         title={m.chart_balance_title()}
         subtitle={m.chart_balance_subtitle()}
@@ -50,6 +82,12 @@ export async function DashboardCharts({ month, y, m: monthNum }: SectionProps) {
       >
         <AccountBalances data={accountBalances.filter((a) => !a.is_archived)} />
       </ChartCard>
+  );
+}
+
+async function TopCategories({ data }: { data: ReturnType<typeof getCategoryBreakdown> }) {
+  const categoryBreakdown = await data;
+  return (
       <div className="border-2 border-border bg-card p-5 shadow-brutal-sm">
         <div className="flex items-center justify-between border-b-2 border-border pb-3">
           <div>
@@ -95,6 +133,5 @@ export async function DashboardCharts({ month, y, m: monthNum }: SectionProps) {
           </ul>
         )}
       </div>
-    </div>
   );
 }

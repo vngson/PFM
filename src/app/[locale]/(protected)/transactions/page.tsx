@@ -1,14 +1,9 @@
 // Trang quản lý giao dịch — Server Component fetch summary + list, Client Component render UI.
-// URL params: ?month=YYYY-MM&type=income|expense&q=note&before=YYYY-MM-DD
-// 'transfer' không còn ở đây — chip filter transfer đã bị loại bỏ; legacy URL
-// ?type=transfer sẽ fallback về undefined và hiển thị tab "Tất cả".
+// URL params: ?month=YYYY-MM&type=income|expense|transfer&q=note&page=1
 // Neo-brutalism: bordered shadow cards cho summary chips, group theo ngày.
 // Full i18n qua Paraglide messages + locale-aware formatters.
 //
-// MonthPicker là client wrapper quản lý useTransition: khi user bấm prev/next
-// tháng, MonthPicker toggle giữa `children` (RSC content) và `loading` (skeleton)
-// dựa trên pending state → skeleton hiển thị ngay lập tức, không phụ thuộc
-// Next.js soft-navigation cache.
+// Month navigation retains the current list until the next month is ready.
 import Link from 'next/link';
 import { TrendingUp, TrendingDown, Wallet } from 'lucide-react';
 
@@ -27,7 +22,8 @@ import { TransactionList } from '@/features/transactions/transaction-list';
 import { FilterChipRow } from '@/features/transactions/filter-chip-row';
 import { MonthPicker } from '@/features/transactions/month-picker';
 import { SearchBox } from '@/features/transactions/search-box';
-import { LoadMore } from '@/features/transactions/load-more';
+import { PaginationNav } from '@/features/transactions/pagination-nav';
+import { parsePage } from '@/features/transactions/pagination';
 import { ExportButton } from '@/features/export/export-button';
 import { exportTransactionsCSV } from '@/features/export/actions';
 import { SkeletonList, SkeletonStat } from '@/components/ui/skeleton-presets';
@@ -41,14 +37,14 @@ function currentMonth(): string {
 }
 
 const PAGE_SIZE = 50;
-const TYPE_VALUES = ['income', 'expense'] as const;
+const TYPE_VALUES = ['income', 'expense', 'transfer'] as const;
 
 interface TransactionsPageProps {
   searchParams: Promise<{
     month?: string;
     type?: string;
     q?: string;
-    before?: string;
+    page?: string;
   }>;
 }
 
@@ -70,7 +66,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
     (t) => t === sp.type,
   );
   const qFilter = (sp.q ?? '').trim().slice(0, 80); // giới hạn 80 chars tránh query quá dài
-  const before = sp.before && /^\d{4}-\d{2}-\d{2}$/.test(sp.before) ? sp.before : undefined;
+  const page = parsePage(sp.page);
 
   return (
     <div className="space-y-6 px-4 py-6 md:px-6 md:py-8 lg:mx-auto lg:max-w-6xl">
@@ -106,8 +102,6 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
         </div>
       </div>
 
-      {/* MonthPicker: client wrapper toggle giữa loading skeleton và RSC content
-          dựa trên useTransition.pending — skeleton hiện NGAY khi bấm prev/next. */}
       <MonthPicker
         month={month}
         loading={
@@ -124,7 +118,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
           month={month}
           typeFilter={typeFilter}
           qFilter={qFilter}
-          before={before}
+          page={page}
         />
       </MonthPicker>
 
@@ -144,18 +138,15 @@ interface TransactionsMonthViewProps {
   month: string;
   typeFilter: Transaction['type'] | undefined;
   qFilter: string;
-  before: string | undefined;
+  page: number;
 }
 
-/** Phần nội dung phụ thuộc tháng — fetch summary + list song song, render UI.
- * Tách riêng để khi URL ?month=YYYY-MM đổi, React Suspense ở parent show skeleton
- * (SkeletonStat + SkeletonList) thay vì hiển thị data tháng cũ trong khi RSC mới
- * đang fetch. */
+/** The summary and paginated list reuse the same request-scoped month data. */
 async function TransactionsMonthView({
   month,
   typeFilter,
   qFilter,
-  before,
+  page,
 }: TransactionsMonthViewProps) {
   const [summary, accounts, categories, txnResult] = await Promise.all([
     getMonthSummary(month),
@@ -165,14 +156,10 @@ async function TransactionsMonthView({
       month,
       type: typeFilter,
       q: qFilter,
-      before,
+      page,
       limit: PAGE_SIZE,
     }),
   ]);
-
-  // Cursor cho load-more: occurred_at của row cuối cùng (cũ nhất trong trang hiện tại)
-  const lastRow = txnResult.rows.at(-1);
-  const nextBefore = lastRow?.occurred_at.slice(0, 10);
 
   return (
     <>
@@ -217,7 +204,7 @@ async function TransactionsMonthView({
         accounts={accounts}
         categories={categories}
         isFiltered={!!typeFilter || !!qFilter}
-        clearHref="/transactions"
+        clearHref={`/transactions?month=${month}`}
       />
 
       {/* Empty state khi filter không match */}
@@ -227,16 +214,7 @@ async function TransactionsMonthView({
         </p>
       ) : null}
 
-      {/* Load more — chỉ hiện khi không filter (filter thì cursor chưa support) */}
-      {!typeFilter && !qFilter && txnResult.hasMore && nextBefore ? (
-        <LoadMore before={nextBefore} month={month} />
-      ) : null}
-
-      {!typeFilter && !qFilter && txnResult.rows.length > 0 ? (
-        <p className="text-center text-xs text-muted-foreground">
-          {m.dashboard_txn_count_month({ count: txnResult.rows.length })}
-        </p>
-      ) : null}
+      <PaginationNav page={txnResult.page} pageCount={txnResult.pageCount} totalCount={txnResult.totalCount} />
     </>
   );
 }

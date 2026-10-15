@@ -5,32 +5,19 @@
 // - Mỗi cell: số ngày + list các occurrence (income green, expense red).
 // - Ô "today" highlight; ô ngoài tháng hiển thị mờ.
 // - Click cell → modal list chi tiết (optional, skip — chưa cần).
-// `initialOccurrences` (server pre-compute cho tháng hiện tại) hiển thị ngay;
-// đổi tháng sẽ gọi Server Action để fetch occurrences của tháng mới.
+// Calculate each month locally from rules; server refreshes update the source rules.
 
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getIcon } from '@/features/categories/icon-catalog';
-import type { RecurringTransaction } from '@/types/database';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getNumberLocale } from '@/lib/format';
-import { getOccurrencesForMonth } from './actions';
+import { buildRecurringOccurrences, type CalendarRule, type RecurringOccurrence as CalendarOccurrence } from './calendar';
 import * as m from '@/paraglide/messages';
 
-export interface CalendarOccurrence {
-  date: string; // YYYY-MM-DD
-  rule: Pick<
-    RecurringTransaction,
-    'id' | 'type' | 'amount' | 'note' | 'is_active' | 'frequency'
-  > & {
-    account: { id: string; name: string; currency_code: string; color: string | null };
-    category: { id: string; name: string; color: string; icon_name: string } | null;
-  };
-}
-
 interface RecurringCalendarProps {
-  initialOccurrences: CalendarOccurrence[];
+  rules: CalendarRule[];
   initialMonth?: string; // YYYY-MM
 }
 
@@ -45,38 +32,13 @@ function formatCurrency(amount: number, code: string): string {
   }).format(amount) + ' ' + code;
 }
 
-export function RecurringCalendar({ initialOccurrences, initialMonth }: RecurringCalendarProps) {
+export function RecurringCalendar({ rules, initialMonth }: RecurringCalendarProps) {
   const today = todayIso();
   const initial = initialMonth && /^\d{4}-\d{2}$/.test(initialMonth)
     ? initialMonth
     : today.slice(0, 7);
   const [month, setMonth] = useState<string>(initial);
-  const [occurrences, setOccurrences] = useState<CalendarOccurrence[]>(initialOccurrences);
-  // Track tháng mới nhất đã fetch xong; loading = (month !== fetchedMonth)
-  // — derived trong render, không cần setState trong effect.
-  const [fetchedMonth, setFetchedMonth] = useState<string>(initial);
-
-  useEffect(() => {
-    if (month === fetchedMonth) return;
-    let cancelled = false;
-    void getOccurrencesForMonth(month)
-      .then((rows) => {
-        if (cancelled) return;
-        setOccurrences(rows);
-        setFetchedMonth(month);
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        console.error('getOccurrencesForMonth failed', e);
-        setOccurrences([]);
-        setFetchedMonth(month);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [month, fetchedMonth]);
-
-  const loading = month !== fetchedMonth;
+  const occurrences = useMemo(() => buildRecurringOccurrences(rules, month), [rules, month]);
 
   const monthLabel = useMemo(() => {
     const [y, mm] = month.split('-').map(Number);
@@ -173,7 +135,7 @@ export function RecurringCalendar({ initialOccurrences, initialMonth }: Recurrin
   return (
     <div className="space-y-4">
       {/* Header: month nav + totals */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-border bg-card p-4 shadow-brutal-sm">
+      <div className="grid grid-cols-1 items-center gap-3 border-2 border-border bg-card p-4 shadow-brutal-sm md:grid-cols-[1fr_auto_1fr]">
         <div className="flex items-center gap-1">
           <Button
             variant="outline"
@@ -201,12 +163,11 @@ export function RecurringCalendar({ initialOccurrences, initialMonth }: Recurrin
           </Button>
         </div>
 
-        <h2 className="flex items-center gap-2 font-heading text-lg font-bold uppercase tracking-wider">
-          {monthLabel}
-          {loading ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : null}
+        <h2 className="flex min-w-0 items-center gap-2 font-heading text-lg font-bold uppercase tracking-wider" aria-live="polite">
+          <span className="min-w-0 truncate md:min-w-56 md:text-center">{monthLabel}</span>
         </h2>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs">
+        <div className="flex min-w-0 items-center gap-3 text-xs tabular-nums md:justify-end">
           <span className="inline-flex items-center gap-1 font-bold text-income">
             ↑ {formatCurrency(monthTotals.income, 'VND')}
           </span>
@@ -215,6 +176,7 @@ export function RecurringCalendar({ initialOccurrences, initialMonth }: Recurrin
           </span>
         </div>
       </div>
+
 
       {/* Weekday header */}
       <div className="grid grid-cols-7 gap-1">
@@ -243,7 +205,7 @@ export function RecurringCalendar({ initialOccurrences, initialMonth }: Recurrin
             <div
               key={cell.date}
               className={cn(
-                'flex min-h-[88px] flex-col gap-1 border-2 border-border p-1.5 text-xs',
+                'flex h-32 min-w-0 flex-col gap-1 overflow-hidden border-2 border-border p-1 text-xs sm:p-1.5',
                 cell.inMonth ? 'bg-card' : 'bg-muted/40',
                 isToday && 'ring-2 ring-secondary ring-offset-1',
                 !cell.inMonth && 'opacity-50',

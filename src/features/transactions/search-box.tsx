@@ -45,6 +45,7 @@ export function SearchBox({ defaultValue, placeholder }: SearchBoxProps) {
     if (next.trim()) params.set('q', next.trim());
     else params.delete('q');
     params.delete('before');
+    params.delete('page');
     startTransition(() => {
       router.replace(`?${params.toString()}`, { scroll: false });
     });

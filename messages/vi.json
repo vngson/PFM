@@ -1,5 +1,12 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "transactions_pagination_label": "Phân trang giao dịch",
+  "transactions_pagination_status": "Trang {page}/{pages} · {count} giao dịch",
+  "transactions_page_prev": "Trang trước",
+  "transactions_page_next": "Trang sau",
+  "transactions_page_number": "Trang {page}",
+  "recurring_calendar_load_error": "Không tải được lịch tháng. Vui lòng thử lại.",
+  "common_retry_action": "Thử lại",
   "app_tagline": "Quản lý tài chính cá nhân đơn giản và hiệu quả.",
   "nav_overview": "Tổng quan",
   "nav_transactions": "Giao dịch",
