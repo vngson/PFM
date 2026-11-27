@@ -4,14 +4,15 @@
 // Fetch accounts + categories song song để cấp cho QuickAddDialog (FAB).
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { getRequestUser } from '@/lib/supabase/server';
-import { getAccountRows, getCategoryRows } from '@/lib/supabase/queries';
+import { getUser } from '@/lib/supabase/server';
+import { listActiveAccounts, listCategoriesForSelect } from '@/features/transactions/queries';
 import { NavLinks } from '@/features/dashboard/nav-links';
 import { MobileNav, QuickAddFab } from '@/features/dashboard/mobile-nav';
 import { BrandLogo } from '@/components/branding/brand-logo';
 import { UserAvatar } from '@/components/branding/user-avatar';
 import { PageTransition } from '@/components/branding/page-transition';
 import { SearchTrigger } from '@/features/search/search-trigger';
+import { TransactionPreferenceScope } from '@/features/transactions/preference-scope';
 import { QuickAddDialog } from '@/features/transactions/quick-add-dialog';
 import { ScrollToTop } from '@/components/scroll-to-top';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
@@ -26,7 +27,9 @@ export default async function ProtectedLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const user = await getRequestUser();
+  const {
+    data: { user },
+  } = await getUser();
 
   if (!user) {
     // Locale-aware login redirect.
@@ -34,10 +37,10 @@ export default async function ProtectedLayout({
   }
 
   // Parallel fetch cho QuickAddDialog FAB.
-  const [allAccounts, categories] = await Promise.all([
-    getAccountRows(), getCategoryRows(),
+  const [accounts, categories] = await Promise.all([
+    listActiveAccounts(),
+    listCategoriesForSelect(),
   ]);
-  const accounts = allAccounts.filter((account) => !account.is_archived);
 
   // min-h-dvh (dynamic viewport height) thay vì min-h-svh để layout root
 // theo visible viewport hiện tại, kể cả khi mobile address bar ẩn/hiện.
@@ -48,6 +51,7 @@ export default async function ProtectedLayout({
 // khoảng trống dưới skeleton. dvh sync với visual viewport nên bar luôn
 // sát mép dưới màn hình user nhìn thấy.
   return (
+    <TransactionPreferenceScope userId={user.id}>
     <div className="flex min-h-dvh flex-1 flex-col">
       <header className="border-b-4 border-border bg-card shadow-brutal">
         {/* Header 1 dòng. Mobile <sm: BrandLogo chỉ "PFM" (gọn ~50px).
@@ -103,5 +107,6 @@ export default async function ProtectedLayout({
       <MobileNav />
       <QuickAddFab />
     </div>
+    </TransactionPreferenceScope>
   );
 }

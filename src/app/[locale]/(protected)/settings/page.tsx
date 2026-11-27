@@ -1,6 +1,6 @@
 // Settings page: profile + password + sessions.
 
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getUser } from '@/lib/supabase/server';
 import { ProfileForm } from '@/features/settings/profile-form';
 import { PasswordForm } from '@/features/settings/password-form';
 import { SessionsCard } from '@/features/settings/sessions-card';
@@ -17,7 +17,7 @@ export default async function SettingsPage() {
   const supabase = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await getUser();
 
   const [{ data: profile }, sessions] = await Promise.all([
     supabase

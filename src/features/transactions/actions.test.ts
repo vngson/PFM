@@ -1,85 +1,77 @@
-import { beforeEach, expect, it, vi } from 'vitest';
-import type { TransactionListResult } from './actions';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const store = vi.hoisted(() => ({ rows: [] as TransactionListResult['rows'] }));
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('@/lib/supabase/server', () => ({
-  getRequestUser: async () => ({ id: 'owner' }),
-  createClient: async () => ({
+const { query, createClient, rpc } = vi.hoisted(() => {
+  const query: Record<string, ReturnType<typeof vi.fn>> = {};
+  for (const method of ['select', 'eq', 'order', 'range', 'gte', 'lte', 'lt', 'ilike', 'or', 'neq', 'is']) {
+    query[method] = vi.fn().mockReturnValue(query);
+  }
+  const rpc = vi.fn().mockReturnValue(query);
+  const createClient = vi.fn(async () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'owner' } } }) },
-    from: () => {
-      let rows = [...store.rows];
-      const query = {
-        select: () => query,
-        eq: (key: string, value: string) => {
-          rows = rows.filter((row) => row[key as keyof typeof row] === value);
-          return query;
-        },
-        in: (key: string, values: string[]) => {
-          rows = rows.filter((row) => values.includes(String(row[key as keyof typeof row])));
-          return query;
-        },
-        gte: (_key: string, value: string) => {
-          rows = rows.filter((row) => row.occurred_at >= value);
-          return query;
-        },
-        lte: (_key: string, value: string) => {
-          rows = rows.filter((row) => row.occurred_at <= value);
-          return query;
-        },
-        order: () => query,
-        range: async (from: number, to: number) => ({
-          data: rows.slice(from, to + 1), count: rows.length, error: null,
-        }),
-      };
-      return query;
-    },
-  }),
+    from: vi.fn().mockReturnValue(query), rpc,
+  }));
+  return { query, createClient, rpc };
+});
+vi.mock('@/lib/supabase/server', () => ({
+  createClient,
+  getUser: async () => ({ data: { user: { id: 'owner' } } }),
 }));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('@/paraglide/messages', () => ({}));
 
 import { getMonthSummary, listTransactions } from './actions';
 
-beforeEach(() => {
-  const base = {
-    user_id: 'owner', account_id: 'bank', category_id: null,
-    occurred_at: '2026-10-01', created_at: '2026-10-01T00:00:00Z', updated_at: '',
-    receipt_url: null, account: { id: 'bank', name: 'Bank', currency_code: 'VND', color: null, icon_name: null },
-  };
-  store.rows = Array.from({ length: 53 }, (_, id) => ({
-    ...base, id: String(id), type: 'expense', amount: 10, note: 'Food', category: null,
-  }));
-  store.rows.push(
-    { ...base, id: 'out', type: 'expense', amount: 1000, note: 'Chuyển tiền', category: null },
-    { ...base, id: 'in', type: 'income', amount: 1000, note: 'Chuyển tiền', category: null },
-    { ...base, id: 'atm', type: 'expense', amount: 2000, note: '', category: { id: 'atm', name: 'Rút tiền ATM', icon_name: '', color: '', type: 'expense' } },
-    { ...base, id: 'cash', type: 'income', amount: 2000, note: 'Rút tiền mặt 2.000', category: null },
-    { ...base, id: 'fee', type: 'expense', amount: 3, note: 'Phí ATM 3', category: { id: 'fee', name: 'Phí ATM', icon_name: '', color: '', type: 'expense' } },
-    { ...base, id: 'salary', type: 'income', amount: 10000, note: 'Salary', category: null },
-    { ...base, user_id: 'someone-else', id: 'other', type: 'income', amount: 99999, note: '', category: null },
-  );
-});
+describe('listTransactions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.assign(query, { data: [], error: null });
+  });
 
-it('paginates transactions on the same date without losing rows', async () => {
-  const first = await listTransactions({ month: '2026-10', page: 1, limit: 50 });
-  const second = await listTransactions({ month: '2026-10', page: 2, limit: 50 });
-  expect(first.totalCount).toBe(59);
-  expect(second.pageCount).toBe(2);
-  expect(new Set([...first.rows, ...second.rows].map((row) => row.id)).size).toBe(59);
-  expect((await listTransactions({ month: '2026-10', page: 999, limit: 50 })).page).toBe(2);
-});
+  it('applies all filters in the authenticated query before pagination', async () => {
+    await listTransactions({ month: '2026-11', account_id: 'account', category_id: 'category',
+      type: 'expense', currency: 'USD', start: '2026-01-01', end: '2026-12-31',
+      min: 0, max: 100, q: '50%_off', offset: 50, limit: 50 });
+    expect(query.eq.mock.calls).toEqual([
+      ['user_id', 'owner'], ['account.currency_code', 'USD'], ['account_id', 'account'],
+      ['category_id', 'category'], ['type', 'expense'],
+    ]);
+    expect(query.gte.mock.calls).toEqual([['occurred_at', '2026-01-01'], ['amount', 0]]);
+    expect(query.lte.mock.calls).toEqual([['occurred_at', '2026-12-31'], ['amount', 100]]);
+    expect(query.select.mock.calls[0][0]).toContain('account:accounts!inner(');
+    expect(query.ilike).toHaveBeenCalledWith('note', '%50\\%\\_off%');
+    expect(query.range).toHaveBeenCalledWith(50, 100);
+    expect(query.order).toHaveBeenCalledWith('id', { ascending: false });
+  });
 
-it('filters transfers separately before counting and clamping pages', async () => {
-  const income = await listTransactions({ month: '2026-10', type: 'income' });
-  expect(income.rows.map((row) => row.id)).toEqual(['salary']);
-  const internal = await listTransactions({ month: '2026-10', type: 'transfer', page: 99 });
-  expect(internal.rows.map((row) => row.id)).toEqual(['out', 'in', 'atm', 'cash']);
-  expect(internal.page).toBe(1);
-  const expense = await listTransactions({ month: '2026-10', type: 'expense', page: 2, limit: 50 });
-  expect(expense.totalCount).toBe(54);
-  expect(expense.rows.at(-1)?.id).toBe('fee');
-});
+  it('uses the full selected month when no date range is supplied', async () => {
+    await listTransactions({ month: '2024-02' });
+    expect(query.gte).toHaveBeenCalledWith('occurred_at', '2024-02-01');
+    expect(query.lte).toHaveBeenCalledWith('occurred_at', '2024-02-29');
+    expect(query.range).toHaveBeenCalledWith(0, 50);
+  });
 
-it('keeps ATM fees in monthly spending, excluding the transferred principal on both sides', async () => {
-  const summary = await getMonthSummary('2026-10');
-  expect(summary).toMatchObject({ income: 10000, expense: 533, net: 9467 });
+  it('returns one page and detects additional matches', async () => {
+    Object.assign(query, { data: [{ id: '1' }, { id: '2' }, { id: '3' }] });
+    expect(await listTransactions({ limit: 2 })).toEqual({ rows: [{ id: '1' }, { id: '2' }], hasMore: true });
+  });
+
+  it('propagates database errors', async () => {
+    Object.assign(query, { error: { message: 'Database unavailable' } });
+    await expect(listTransactions()).rejects.toThrow('Database unavailable');
+  });
+  it('excludes internal movements from actual cash flow filters and monthly reports', async () => {
+    await listTransactions({ scope: 'actual', category_id: 'none' });
+    expect(query.or).toHaveBeenCalledWith('operation_role.is.null,operation_role.eq.fee');
+    expect(query.neq).toHaveBeenCalledWith('type', 'transfer');
+    expect(query.is).toHaveBeenCalledWith('category_id', null);
+    vi.clearAllMocks();
+    await getMonthSummary('2026-08');
+    expect(rpc).toHaveBeenCalledWith('get_month_totals', { p_month: '2026-08-01' });
+  });
+
+  it('can search only internal postings', async () => {
+    await listTransactions({ scope: 'internal' });
+    expect(query.eq).toHaveBeenCalledWith('operation_role', 'movement');
+  });
+
 });

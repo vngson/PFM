@@ -63,7 +63,7 @@ export async function updateSession(request: NextRequest) {
 
   // Luôn gọi getUser() để refresh session nếu cần.
   // Đây là cách chuẩn theo docs của @supabase/ssr — KHÔNG dùng getSession() vì không an toàn.
-  const { error } = await supabase.auth.getUser();
+  const { data: { user }, error } = await supabase.auth.getUser();
 
   // Stale refresh token → clear cookies để request tiếp theo redirect về /login
   // thay vì lặp lại lỗi và throw trong requireUser.
@@ -71,5 +71,5 @@ export async function updateSession(request: NextRequest) {
     clearAuthCookies(request, supabaseResponse);
   }
 
-  return supabaseResponse;
+  return { response: supabaseResponse, supabase, user };
 }

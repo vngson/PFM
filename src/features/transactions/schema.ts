@@ -35,7 +35,7 @@ export const transactionSchema = (t: TransactionMessages) =>
     amount: z
       .string()
       .min(1, t.amount_required())
-      .refine((s) => !isNaN(Number(s)) && Number(s) > 0, {
+      .refine((s) => Number.isFinite(Number(s)) && Number(s) > 0, {
         message: t.amount_positive(),
       })
       .transform((s) => Number(s)),

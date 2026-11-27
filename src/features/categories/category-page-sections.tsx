@@ -21,10 +21,11 @@ import { CategoryList } from './category-list';
 import { ExportButton } from '@/features/export/export-button';
 import { exportCategoriesCSV } from '@/features/export/actions';
 import type { Category } from '@/types/database';
+import type { CategoryWithUsage } from './actions';
 import * as m from '@/paraglide/messages';
 
 interface CategoryPageSectionsProps {
-  categories: Category[];
+  categories: CategoryWithUsage[];
   /** Header JSX từ server page (chip + title + subtitle + Export button). */
   header: ReactNode;
 }

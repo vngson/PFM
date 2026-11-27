@@ -4,7 +4,7 @@
 
 import { revalidatePath } from 'next/cache';
 import * as m from '@/paraglide/messages';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getUser } from '@/lib/supabase/server';
 import { categorySchema } from './schema';
 import type { CategoryInput } from './schema';
 import type { Category } from '@/types/database';
@@ -18,7 +18,7 @@ async function requireUser() {
   const supabase = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await getUser();
   if (!user) {
     throw new Error(m.common_unauthorized());
   }
@@ -153,11 +153,15 @@ export async function deleteCategory(id: string): Promise<void> {
   revalidatePath('/dashboard');
 }
 
-export async function listCategories(): Promise<Category[]> {
+export type CategoryWithUsage = Category & {
+  usage: { txn: number; budget: number; recurring: number };
+};
+
+export async function listCategories(): Promise<CategoryWithUsage[]> {
   const { supabase, user } = await requireUser();
   const { data, error } = await supabase
     .from('categories')
-    .select('*')
+    .select('*, transactions(count), budgets(count), recurring_transactions(count)')
     .eq('user_id', user.id)
     // Group theo type (Chi trước / Thu sau do enum order), trong mỗi group sort a-z theo name.
     // `sort_order` chỉ dùng làm fallback khi user tự sắp xếp — bỏ khỏi ORDER BY ở đây
@@ -165,41 +169,17 @@ export async function listCategories(): Promise<Category[]> {
     .order('type', { ascending: true })
     .order('name', { ascending: true });
   if (error) throw new Error(error.message);
-  return (data ?? []) as Category[];
-}
-
-export interface CategoryUsage {
-  category_id: string;
-  txn_count: number;
-  budget_count: number;
-  recurring_count: number;
-}
-
-/** Đếm usages của 1 category (transactions + budgets + recurring) để cảnh báo trước khi xoá. */
-export async function countCategoryUsage(
-  categoryId: string,
-): Promise<{ txn: number; budget: number; recurring: number }> {
-  const { supabase, user } = await requireUser();
-  const [txns, budgets, recurring] = await Promise.all([
-    supabase
-      .from('transactions')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .eq('category_id', categoryId),
-    supabase
-      .from('budgets')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .eq('category_id', categoryId),
-    supabase
-      .from('recurring_transactions')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .eq('category_id', categoryId),
-  ]);
-  return {
-    txn: txns.count ?? 0,
-    budget: budgets.count ?? 0,
-    recurring: recurring.count ?? 0,
-  };
+  const rows = (data ?? []) as unknown as (Category & {
+    transactions: { count: number }[];
+    budgets: { count: number }[];
+    recurring_transactions: { count: number }[];
+  })[];
+  return rows.map(({ transactions, budgets, recurring_transactions, ...category }) => ({
+    ...category,
+    usage: {
+      txn: transactions[0]?.count ?? 0,
+      budget: budgets[0]?.count ?? 0,
+      recurring: recurring_transactions[0]?.count ?? 0,
+    },
+  }));
 }

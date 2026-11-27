@@ -34,18 +34,19 @@ export const withdrawalSchema = (t: WithdrawalMessages) =>
   z.object({
     source_account_id: z.string().uuid(t.source_account_required()),
     withdrawal_bank_account_id: z.string().uuid(t.withdrawal_bank_required()),
-    category_id: z.string().uuid(t.category_required()),
+    category_id: z.string().uuid(t.category_required()).or(z.literal('')).optional().transform((value) => value || undefined),
     amount: z
       .string()
       .min(1, t.amount_required())
-      .refine((s) => !isNaN(Number(s)) && Number(s) > 0, {
+      .refine((s) => Number.isFinite(Number(s)) && Number(s) > 0, {
         message: t.amount_positive(),
       })
       .transform((s) => Number(s)),
     fee: z
       .string()
-      .min(1, t.fee_required())
-      .refine((s) => !isNaN(Number(s)) && Number(s) >= 0, {
+      .default('0')
+      .transform((value) => value.trim() || '0')
+      .refine((s) => Number.isFinite(Number(s)) && Number(s) >= 0, {
         message: t.fee_nonneg(),
       })
       .transform((s) => Number(s)),
@@ -62,6 +63,8 @@ export const withdrawalSchema = (t: WithdrawalMessages) =>
       .optional()
       .or(z.literal(''))
       .transform((v) => (v ? v : undefined)),
+  }).superRefine((data, context) => {
+    if (data.fee > 0 && !data.category_id) context.addIssue({ code: 'custom', path: ['category_id'], message: t.category_required() });
   });
 
 export type WithdrawalInput = z.infer<ReturnType<typeof withdrawalSchema>>;

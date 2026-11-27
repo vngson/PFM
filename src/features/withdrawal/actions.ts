@@ -27,8 +27,9 @@
 
 import { revalidatePath } from 'next/cache';
 import * as m from '@/paraglide/messages';
-import { createClient, getRequestUser } from '@/lib/supabase/server';
-import { getAccountRows, getCategoryRows } from '@/lib/supabase/queries';
+import { createClient, getUser } from '@/lib/supabase/server';
+import { listActiveAccounts, listCategoriesForSelect } from '@/features/transactions/queries';
+import { operationMetadata } from '@/features/transactions/operations';
 import { withdrawalSchema } from './schema';
 import type { WithdrawalInput } from './schema';
 import type { Account, Category } from '@/types/database';
@@ -40,7 +41,9 @@ export type ActionState = {
 
 async function requireUser() {
   const supabase = await createClient();
-  const user = await getRequestUser();
+  const {
+    data: { user },
+  } = await getUser();
   if (!user) {
     throw new Error(m.common_unauthorized());
   }
@@ -61,12 +64,15 @@ const CASH_WALLET_NAME = 'Ví tiền mặt';
 async function ensureCashAccount(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
+  currency: string,
 ): Promise<Account> {
+  const cashName = currency === 'VND' ? CASH_WALLET_NAME : `${CASH_WALLET_NAME} (${currency})`;
   const { data: existing, error: selErr } = await supabase
     .from('accounts')
     .select('*')
     .eq('user_id', userId)
     .eq('type', 'cash')
+    .eq('currency_code', currency)
     .eq('is_archived', false)
     .order('created_at', { ascending: true })
     .limit(1)
@@ -79,9 +85,9 @@ async function ensureCashAccount(
     .from('accounts')
     .insert({
       user_id: userId,
-      name: CASH_WALLET_NAME,
+      name: cashName,
       type: 'cash',
-      currency_code: 'VND',
+      currency_code: currency,
       initial_balance: 0,
       current_balance: 0,
       icon_name: 'Wallet',
@@ -95,7 +101,9 @@ async function ensureCashAccount(
         .from('accounts')
         .select('*')
         .eq('user_id', userId)
-        .eq('name', CASH_WALLET_NAME)
+        .eq('name', cashName)
+        .eq('currency_code', currency)
+        .eq('is_archived', false)
         .eq('type', 'cash')
         .single();
       if (rerr || !reread) throw new Error(rerr?.message ?? m.action_account_err_not_found());
@@ -104,27 +112,6 @@ async function ensureCashAccount(
     throw new Error(insErr.message);
   }
   return created as Account;
-}
-
-/**
- * Tìm category theo tên + type. Trả về null nếu chưa seed.
- * Dùng cho các category mặc định do hệ thống tự tạo (Rút tiền ATM, Chuyển tiền, Nhận tiền ATM).
- */
-async function findCategoryByName(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
-  name: string,
-  type: 'income' | 'expense',
-): Promise<Pick<Category, 'id'> | null> {
-  const { data, error } = await supabase
-    .from('categories')
-    .select('id')
-    .eq('user_id', userId)
-    .eq('name', name)
-    .eq('type', type)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return data ? (data as Pick<Category, 'id'>) : null;
 }
 
 export async function createWithdrawal(
@@ -185,48 +172,29 @@ export async function createWithdrawal(
     };
   }
 
-  // Validate category phí ATM: là expense của user.
-  const { data: feeCategory, error: catErr } = await supabase
-    .from('categories')
-    .select('id, type')
-    .eq('id', data.category_id)
-    .eq('user_id', user.id)
-    .maybeSingle();
+  if (source.currency_code !== bank.currency_code) {
+    return { error: m.transactions_operation_currency_mismatch() };
+  }
+
+  // Phí phải dùng danh mục chi tiêu thuộc người dùng; phí 0 không cần danh mục.
+  const { data: feeCategory, error: catErr } = data.fee > 0 && data.category_id
+    ? await supabase.from('categories').select('id, type').eq('id', data.category_id).eq('user_id', user.id).maybeSingle()
+    : { data: null, error: null };
   if (catErr) return { error: catErr.message };
-  if (!feeCategory || (feeCategory as Pick<Category, 'type'>).type !== 'expense') {
+  if (data.fee > 0 && (!feeCategory || feeCategory.type !== 'expense')) {
     return { fieldErrors: { category_id: [m.action_withdrawal_err_category_expense()] } };
   }
 
   // Ensure cash wallet.
-  const cashAccount = await ensureCashAccount(supabase, user.id);
+  const cashAccount = await ensureCashAccount(supabase, user.id, source.currency_code);
   if (cashAccount.id === data.source_account_id || cashAccount.id === data.withdrawal_bank_account_id) {
     return { error: m.action_withdrawal_err_source_cash() };
   }
 
-  // Lookup các category mặc định (chỉ cần khi cross-bank).
   const isSameBank = data.source_account_id === data.withdrawal_bank_account_id;
-  let catRutTien: Pick<Category, 'id'> | null = null;
-  let catChuyenTien: Pick<Category, 'id'> | null = null;
-  let catNhanTien: Pick<Category, 'id'> | null = null;
-  if (isSameBank) {
-    catRutTien = await findCategoryByName(supabase, user.id, 'Rút tiền ATM', 'expense');
-  } else {
-    catChuyenTien = await findCategoryByName(supabase, user.id, 'Chuyển tiền', 'expense');
-    catRutTien = await findCategoryByName(supabase, user.id, 'Rút tiền ATM', 'expense');
-    catNhanTien = await findCategoryByName(supabase, user.id, 'Nhận tiền ATM', 'income');
-  }
-
   const userNote = data.note ?? '';
   const noteAmount = data.amount.toLocaleString('vi-VN');
   const noteFee = data.fee.toLocaleString('vi-VN');
-
-  // Cross-bank check: nếu 1 trong 3 category thiếu → báo lỗi để user seed trước.
-  if (!isSameBank && (!catChuyenTien || !catRutTien || !catNhanTien)) {
-    return { error: m.action_withdrawal_err_missing_categories() };
-  }
-  if (isSameBank && !catRutTien) {
-    return { error: m.action_withdrawal_err_missing_categories() };
-  }
 
   type TxInsert = {
     user_id: string;
@@ -236,6 +204,7 @@ export async function createWithdrawal(
     amount: number;
     occurred_at: string;
     note: string | null;
+    operation_role?: 'movement' | 'fee';
   };
 
   const rows: TxInsert[] = [];
@@ -250,7 +219,7 @@ export async function createWithdrawal(
       {
         user_id: user.id,
         account_id: bank.id,
-        category_id: catRutTien!.id,
+        category_id: null,
         type: 'expense',
         amount: data.amount,
         occurred_at: data.occurred_at,
@@ -259,11 +228,12 @@ export async function createWithdrawal(
       {
         user_id: user.id,
         account_id: bank.id,
-        category_id: (feeCategory as Pick<Category, 'id'>).id,
+        category_id: data.category_id ?? null,
         type: 'expense',
         amount: data.fee,
         occurred_at: data.occurred_at,
         note: feeNote,
+        operation_role: 'fee',
       },
       {
         user_id: user.id,
@@ -283,7 +253,7 @@ export async function createWithdrawal(
       {
         user_id: user.id,
         account_id: source.id,
-        category_id: catChuyenTien!.id,
+        category_id: null,
         type: 'expense',
         amount: data.amount,
         occurred_at: data.occurred_at,
@@ -294,7 +264,7 @@ export async function createWithdrawal(
       {
         user_id: user.id,
         account_id: bank.id,
-        category_id: catNhanTien!.id,
+        category_id: null,
         type: 'income',
         amount: data.amount,
         occurred_at: data.occurred_at,
@@ -305,7 +275,7 @@ export async function createWithdrawal(
       {
         user_id: user.id,
         account_id: bank.id,
-        category_id: catRutTien!.id,
+        category_id: null,
         type: 'expense',
         amount: data.amount,
         occurred_at: data.occurred_at,
@@ -314,11 +284,12 @@ export async function createWithdrawal(
       {
         user_id: user.id,
         account_id: bank.id,
-        category_id: (feeCategory as Pick<Category, 'id'>).id,
+        category_id: data.category_id ?? null,
         type: 'expense',
         amount: data.fee,
         occurred_at: data.occurred_at,
         note: feeNote,
+        operation_role: 'fee',
       },
       {
         user_id: user.id,
@@ -333,7 +304,12 @@ export async function createWithdrawal(
   }
 
   // 1 round-trip insert toàn bộ row → trigger tự cập nhật current_balance atomic.
-  const { error: insErr } = await supabase.from('transactions').insert(rows.filter((row) => row.amount > 0));
+  const operation = operationMetadata('withdrawal');
+  const linkedRows = rows.filter((row) => row.amount > 0).map((row) => ({
+    ...row, ...operation,
+    operation_role: row.operation_role ?? 'movement',
+  }));
+  const { error: insErr } = await supabase.from('transactions').insert(linkedRows);
   if (insErr) {
     if (insErr.code === '23514') {
       return { error: m.action_err_check_violation() };
@@ -345,16 +321,19 @@ export async function createWithdrawal(
   revalidatePath('/transactions');
   revalidatePath('/accounts');
   revalidatePath('/dashboard');
+  revalidatePath('/budgets');
+  revalidatePath('/categories');
   return null;
 }
 
-/** Lấy danh sách category phí ATM (expense có withdrawal_fee IS NOT NULL). */
+/** Danh mục chi phí: ưu tiên các mẫu phí ATM đã có, vẫn dùng được danh mục chi thông thường. */
 export async function listAtmFeeCategories(): Promise<
   Pick<Category, 'id' | 'name' | 'icon_name' | 'color' | 'withdrawal_fee'>[]
 > {
-  return (await getCategoryRows())
-    .filter((category) => category.type === 'expense' && category.withdrawal_fee != null)
-    .sort((a, b) => a.withdrawal_fee! - b.withdrawal_fee! || a.name.localeCompare(b.name));
+  const categories = await listCategoriesForSelect();
+  return categories.filter((category) => category.type === 'expense').sort((a, b) =>
+    (a.withdrawal_fee ?? Infinity) - (b.withdrawal_fee ?? Infinity),
+  );
 }
 
 /** Lấy danh sách bank accounts (type='bank' hoặc 'ewallet'/'savings'/..., không phải cash, không archived).
@@ -362,7 +341,6 @@ export async function listAtmFeeCategories(): Promise<
 export async function listWithdrawalBankOptions(): Promise<
   Pick<Account, 'id' | 'name' | 'type' | 'currency_code' | 'color' | 'icon_name'>[]
 > {
-  return (await getAccountRows())
-    .filter((account) => !account.is_archived && account.type !== 'cash')
-    .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
+  const accounts = await listActiveAccounts();
+  return accounts.filter((account) => account.type !== 'cash').sort((a, b) => a.type.localeCompare(b.type));
 }

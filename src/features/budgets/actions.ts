@@ -1,14 +1,13 @@
 'use server';
 
+
 // Server Actions cho budgets CRUD + tính spent theo category.
 // Mọi action: (1) zod re-validate, (2) auth check, (3) RLS enforce tự động.
 // `listBudgetsWithSpent`: join budgets + sum(transactions.amount) theo category_id trong period_month.
 
 import { revalidatePath } from 'next/cache';
 import * as m from '@/paraglide/messages';
-import { createClient } from '@/lib/supabase/server';
-import { reportingType } from '@/lib/transactions/reporting';
-import { readAllRows } from '@/lib/supabase/read-all';
+import { createClient, getUser } from '@/lib/supabase/server';
 import { budgetSchema } from './schema';
 import type { BudgetInput } from './schema';
 import { monthToPeriod } from './period';
@@ -23,7 +22,7 @@ async function requireUser() {
   const supabase = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await getUser();
   if (!user) {
     throw new Error(m.common_unauthorized());
   }
@@ -155,14 +154,8 @@ export interface BudgetWithSpent extends Budget {
 export async function listBudgetsWithSpent(month: string): Promise<BudgetWithSpent[]> {
   const { supabase, user } = await requireUser();
   const period = monthToPeriod(month);
-  const [y, m] = month.split('-').map(Number);
-  if (!y || !m) return [];
-  const lastDay = new Date(y, m, 0).getDate();
-  const start = `${y}-${String(m).padStart(2, '0')}-01`;
-  const end = `${y}-${String(m).padStart(2, '0')}-${lastDay}`;
-
   // Parallel: budgets + expense transactions trong tháng
-  const [budgetsRes, txns] = await Promise.all([
+  const [budgetsRes, txnsRes] = await Promise.all([
     supabase
       .from('budgets')
       .select(
@@ -171,22 +164,14 @@ export async function listBudgetsWithSpent(month: string): Promise<BudgetWithSpe
       .eq('user_id', user.id)
       .eq('period_month', period)
       .order('created_at', { ascending: true }),
-    readAllRows(supabase
-      .from('transactions')
-      .select('type, category_id, amount, note, category:categories(name, withdrawal_fee)')
-      .eq('user_id', user.id)
-      .eq('type', 'expense')
-      .gte('occurred_at', start)
-      .lte('occurred_at', end)
-      .not('category_id', 'is', null)
-      .order('id')),
+    supabase.rpc('get_category_spending', { p_month: `${month}-01` }),
   ]);
 
   if (budgetsRes.error) throw new Error(budgetsRes.error.message);
+  if (txnsRes.error) throw new Error(txnsRes.error.message);
 
   const spentByCategory = new Map<string, number>();
-  for (const t of txns) {
-    if (reportingType(t) === 'transfer') continue;
+  for (const t of txnsRes.data ?? []) {
     if (!t.category_id) continue;
     spentByCategory.set(
       t.category_id,

@@ -6,11 +6,9 @@
 
 import { revalidatePath } from 'next/cache';
 import * as m from '@/paraglide/messages';
-import { createClient, getRequestUser } from '@/lib/supabase/server';
-import { getAccountRows, getCategoryRows, getMonthTransactions } from '@/lib/supabase/queries';
-import { reportingType } from '@/lib/transactions/reporting';
-import { pageWindow } from './pagination';
-import { readAllRows } from '@/lib/supabase/read-all';
+import { createClient, getUser } from '@/lib/supabase/server';
+import { listActiveAccounts as listActiveAccountsQuery, listCategoriesForSelect as listCategoriesForSelectQuery } from './queries';
+import { REPORTABLE_FILTER } from './operations';
 import { transactionSchema } from './schema';
 import type { TransactionInput } from './schema';
 import type { Account, Transaction } from '@/types/database';
@@ -23,7 +21,9 @@ export type ActionState = {
 
 async function requireUser() {
   const supabase = await createClient();
-  const user = await getRequestUser();
+  const {
+    data: { user },
+  } = await getUser();
   if (!user) {
     throw new Error(m.common_unauthorized());
   }
@@ -51,9 +51,23 @@ function formDataToObject(fd: FormData): Record<string, string> {
   return obj;
 }
 
+async function validateTransactionReferences(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, data: TransactionInput) {
+  const [account, category] = await Promise.all([
+    supabase.from('accounts').select('id, is_archived').eq('user_id', userId).eq('id', data.account_id).maybeSingle(),
+    data.category_id
+      ? supabase.from('categories').select('id, type').eq('user_id', userId).eq('id', data.category_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (account.error || category.error) return m.common_save_failed();
+  if (!account.data) return m.action_account_err_not_found();
+  if (account.data.is_archived) return m.action_account_err_archived();
+  if (data.category_id && (!category.data || category.data.type !== data.type)) return m.zod_category_invalid();
+  return null;
+}
+
 /** Lấy list account active của user — dùng cho dropdown trong form và tên hiển thị trong list. */
-export async function listActiveAccounts(): Promise<Pick<Account, 'id' | 'name' | 'type' | 'currency_code' | 'color' | 'icon_name'>[]> {
-  return (await getAccountRows()).filter((account) => !account.is_archived);
+export async function listActiveAccounts() {
+  return listActiveAccountsQuery();
 }
 
 export async function createTransaction(
@@ -67,6 +81,10 @@ export async function createTransaction(
 
   const { supabase, user } = await requireUser();
   const data: TransactionInput = parsed.data;
+
+  if (data.type === 'transfer') return { error: m.transactions_operation_edit_blocked() };
+  const referenceError = await validateTransactionReferences(supabase, user.id, data);
+  if (referenceError) return { error: referenceError };
 
   const { error } = await supabase.from('transactions').insert({
     user_id: user.id,
@@ -88,6 +106,8 @@ export async function createTransaction(
 
   revalidatePath('/transactions');
   revalidatePath('/dashboard');
+  revalidatePath('/budgets');
+  revalidatePath('/categories');
   revalidatePath('/accounts');
   return null;
 }
@@ -108,12 +128,16 @@ export async function updateTransaction(
   // Verify ownership (RLS cũng check, nhưng check tường minh cho error rõ ràng).
   const { data: existing } = await supabase
     .from('transactions')
-    .select('user_id')
+    .select('user_id, operation_id')
     .eq('id', id)
     .single();
   if (!existing || existing.user_id !== user.id) {
     return { error: m.action_txn_err_not_found() };
   }
+
+  if (existing.operation_id) return { error: m.transactions_operation_edit_blocked() };
+  const referenceError = await validateTransactionReferences(supabase, user.id, data);
+  if (referenceError) return { error: referenceError };
 
   const { error } = await supabase
     .from('transactions')
@@ -138,6 +162,8 @@ export async function updateTransaction(
 
   revalidatePath('/transactions');
   revalidatePath('/dashboard');
+  revalidatePath('/budgets');
+  revalidatePath('/categories');
   revalidatePath('/accounts');
   return null;
 }
@@ -145,11 +171,13 @@ export async function updateTransaction(
 export async function deleteTransaction(id: string): Promise<void> {
   const { supabase, user } = await requireUser();
 
-  const { error } = await supabase
-    .from('transactions')
-    .delete()
-    .eq('id', id)
-    .eq('user_id', user.id);
+  const { data: existing, error: lookupError } = await supabase
+    .from('transactions').select('id, operation_id').eq('id', id).eq('user_id', user.id).maybeSingle();
+  if (lookupError) throw new Error(lookupError.message);
+  if (!existing) throw new Error(m.action_txn_err_not_found());
+  let query = supabase.from('transactions').delete().eq('user_id', user.id);
+  query = existing.operation_id ? query.eq('operation_id', existing.operation_id) : query.eq('id', id);
+  const { error } = await query;
 
   if (error) {
     throw new Error(error.message);
@@ -157,6 +185,8 @@ export async function deleteTransaction(id: string): Promise<void> {
 
   revalidatePath('/transactions');
   revalidatePath('/dashboard');
+  revalidatePath('/budgets');
+  revalidatePath('/categories');
   revalidatePath('/accounts');
 }
 
@@ -164,6 +194,13 @@ interface ListFilters {
   month?: string; // YYYY-MM; nếu thiếu thì tất cả
   account_id?: string;
   category_id?: string;
+  start?: string;
+  end?: string;
+  min?: number;
+  max?: number;
+  currency?: string;
+  offset?: number;
+  scope?: 'actual' | 'internal';
   /** Filter theo loại giao dịch */
   type?: Transaction['type'];
   /** Tìm theo note (case-insensitive, partial match) */
@@ -171,7 +208,6 @@ interface ListFilters {
   /** Cursor pagination: chỉ lấy txns occurred_at < before */
   before?: string; // YYYY-MM-DD
   limit?: number;
-  page?: number;
 }
 
 export interface TransactionListResult {
@@ -181,9 +217,6 @@ export interface TransactionListResult {
   })[];
   /** Có còn txns cũ hơn `before` không? */
   hasMore: boolean;
-  totalCount: number;
-  page: number;
-  pageCount: number;
 }
 
 /** Lấy danh sách transaction của user, có thể filter theo tháng / account / category / type / search / cursor. */
@@ -196,15 +229,15 @@ export async function listTransactions(
   let q = supabase
     .from('transactions')
     .select(
-      '*, account:accounts(id, name, currency_code, color, icon_name), category:categories(id, name, icon_name, color, type, withdrawal_fee)',
-      { count: 'exact' },
+      '*, account:accounts!inner(id, name, currency_code, color, icon_name), category:categories(id, name, icon_name, color, type)',
     )
     .eq('user_id', user.id)
     .order('occurred_at', { ascending: false })
     .order('created_at', { ascending: false })
-    .order('id', { ascending: false });
+    .order('id', { ascending: false })
+    .range(filters.offset ?? 0, (filters.offset ?? 0) + limit); // +1 để detect hasMore
 
-  if (filters.month) {
+  if (filters.month && !filters.start && !filters.end) {
     // month = 'YYYY-MM' → khoảng [YYYY-MM-01, YYYY-MM-last]
     const [y, m] = filters.month.split('-').map(Number);
     if (y && m) {
@@ -214,10 +247,19 @@ export async function listTransactions(
       q = q.gte('occurred_at', start).lte('occurred_at', end);
     }
   }
+  if (filters.start) q = q.gte('occurred_at', filters.start);
+  if (filters.end) q = q.lte('occurred_at', filters.end);
+  if (filters.min !== undefined) q = q.gte('amount', filters.min);
+  if (filters.max !== undefined) q = q.lte('amount', filters.max);
+  if (filters.currency) q = q.eq('account.currency_code', filters.currency);
   if (filters.account_id) {
     q = q.eq('account_id', filters.account_id);
   }
-  if (filters.category_id) q = q.eq('category_id', filters.category_id);
+  if (filters.category_id === 'none') q = q.is('category_id', null);
+  else if (filters.category_id) q = q.eq('category_id', filters.category_id);
+  if (filters.scope === 'actual') q = q.or(REPORTABLE_FILTER).neq('type', 'transfer');
+  if (filters.scope === 'internal') q = q.eq('operation_role', 'movement');
+  if (filters.type) q = q.eq('type', filters.type);
   if (filters.before) q = q.lt('occurred_at', filters.before);
   if (filters.q && filters.q.trim()) {
     // ilike trên note; % là wildcard, %q% chứa q. Supabase không escape %/_ → dùng raw.
@@ -225,47 +267,10 @@ export async function listTransactions(
     q = q.ilike('note', `%${escaped}%`);
   }
 
-  if (filters.month && !filters.q?.trim() && !filters.account_id && !filters.category_id && !filters.before) {
-    // Share the lightweight month query with the summary; fetch full details
-    // only for the current page, even when filtering internal movements.
-    const monthRows = await getMonthTransactions(filters.month);
-    const matching = filters.type
-      ? monthRows.filter((row) => reportingType(row) === filters.type) : monthRows;
-    const { page, pageCount, offset } = pageWindow(filters.page ?? 1, matching.length, limit);
-    const ids = matching.slice(offset, offset + limit).map((row) => row.id);
-    if (ids.length === 0) return { rows: [], totalCount: 0, page, pageCount, hasMore: false };
-    const { data, error } = await q.in('id', ids).range(0, limit - 1);
-    if (error) throw new Error(error.message);
-    return {
-      rows: (data ?? []) as unknown as TransactionListResult['rows'],
-      totalCount: matching.length, page, pageCount, hasMore: page < pageCount,
-    };
-  }
-
-  if (filters.type) {
-    if (filters.type !== 'transfer') q = q.eq('type', filters.type);
-    // Legacy transfers are debit/credit rows: filter by reporting semantics
-    // before counting/paging, including months exceeding Supabase's row cap.
-    const allRows = await readAllRows(q) as unknown as TransactionListResult['rows'];
-    const matching = allRows.filter((row) => reportingType(row) === filters.type);
-    const { page, pageCount, offset } = pageWindow(filters.page ?? 1, matching.length, limit);
-    return {
-      rows: matching.slice(offset, offset + limit),
-      totalCount: matching.length, page, pageCount, hasMore: page < pageCount,
-    };
-  }
-
-  // Count from a valid range first: PostgREST rejects offsets beyond the last row.
-  const counted = await q.range(0, 0);
-  if (counted.error) throw new Error(counted.error.message);
-  const totalCount = counted.count ?? 0;
-  const { page, pageCount, offset } = pageWindow(filters.page ?? 1, totalCount, limit);
-  const result = await q.range(offset, offset + limit - 1);
-  if (result.error) throw new Error(result.error.message);
-  return {
-    rows: (result.data ?? []) as unknown as TransactionListResult['rows'],
-    totalCount, page, pageCount, hasMore: page < pageCount,
-  };
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  const rows = ((data ?? []) as never[]).slice(0, limit);
+  return { rows, hasMore: (data ?? []).length > limit };
 }
 
 export type TransactionSummary = {
@@ -279,28 +284,20 @@ export type TransactionSummary = {
 
 /** Tính tổng thu/chi theo tháng, group theo currency (vì user có thể có nhiều loại tiền). */
 export async function getMonthSummary(month: string): Promise<TransactionSummary> {
-  const data = await getMonthTransactions(month);
+  const { supabase } = await requireUser();
 
-  const byCurrency: Record<string, { income: number; expense: number; net: number; count: number }> = {};
-  let totalIncome = 0;
-  let totalExpense = 0;
-  let totalCount = 0;
-
+  const [y, m] = month.split('-').map(Number);
+  if (!y || !m) {
+    return { month, income: 0, expense: 0, net: 0, count: 0, byCurrency: {} };
+  }
+  const { data, error } = await supabase.rpc('get_month_totals', { p_month: `${month}-01` });
+  if (error) throw new Error(error.message);
+  const byCurrency: TransactionSummary['byCurrency'] = {};
+  let totalIncome = 0, totalExpense = 0, totalCount = 0;
   for (const row of data ?? []) {
-    const code = (row as never as { account: { currency_code: string } }).account?.currency_code ?? 'VND';
-    if (!byCurrency[code]) byCurrency[code] = { income: 0, expense: 0, net: 0, count: 0 };
-    const bucket = byCurrency[code]!;
-    bucket.count += 1;
-    totalCount += 1;
-    const type = reportingType(row);
-    if (type === 'income') {
-      bucket.income += Number(row.amount);
-      totalIncome += Number(row.amount);
-    } else if (type === 'expense') {
-      bucket.expense += Number(row.amount);
-      totalExpense += Number(row.amount);
-    }
-    bucket.net = bucket.income - bucket.expense;
+    const income = Number(row.income), expense = Number(row.expense), count = Number(row.posting_count);
+    byCurrency[row.currency_code] = { income, expense, net: income - expense, count };
+    totalIncome += income; totalExpense += expense; totalCount += count;
   }
 
   return {
@@ -314,8 +311,17 @@ export async function getMonthSummary(month: string): Promise<TransactionSummary
 }
 
 /** Lấy danh sách category của user — dùng cho dropdown trong form. */
-export async function listCategoriesForSelect(): Promise<
-  Pick<Category, 'id' | 'name' | 'type' | 'icon_name' | 'color'>[]
-> {
-  return getCategoryRows();
+export async function listCategoriesForSelect() {
+  return listCategoriesForSelectQuery();
+}
+
+/** Đọc mọi bút toán của nhóm, không phụ thuộc bộ lọc/phân trang đang xem. */
+export async function getTransactionOperation(operationId: string): Promise<TransactionListResult['rows']> {
+  const { supabase, user } = await requireUser();
+  const { data, error } = await supabase.from('transactions')
+    .select('*, account:accounts!inner(id, name, currency_code, color, icon_name), category:categories(id, name, icon_name, color, type)')
+    .eq('user_id', user.id).eq('operation_id', operationId)
+    .order('type', { ascending: true }).order('created_at', { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as TransactionListResult['rows'];
 }

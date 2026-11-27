@@ -44,12 +44,13 @@ import {
 
 import { getIcon } from '@/features/categories/icon-catalog';
 import type { Transaction } from '@/types/database';
+import { OperationDialog } from './operation-dialog';
+import { groupTransactions } from './operations';
 import { TransactionForm } from './transaction-form';
 import { deleteTransaction } from './actions';
 import { notify } from '@/lib/toast';
 import { formatCurrency, getNumberLocale } from '@/lib/format';
 import * as m from '@/paraglide/messages';
-import { reportingType } from '@/lib/transactions/reporting';
 
 interface AccountLite {
   id: string;
@@ -91,12 +92,6 @@ interface TransactionListProps {
   clearHref?: string;
 }
 
-interface Group {
-  date: string;
-  rows: Row[];
-  income: number;
-  expense: number;
-}
 
 export function TransactionList({
   transactions,
@@ -106,32 +101,14 @@ export function TransactionList({
   clearHref = '/transactions',
 }: TransactionListProps) {
   const [pending, startTransition] = useTransition();
+  const [operationTransaction, setOperationTransaction] = useState<Transaction | null>(null);
   // Lưu cả object (không chỉ id) để lookup không bị stale khi list re-render.
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [deletingTransaction, setDeletingTransaction] = useState<Transaction | null>(null);
 
   // Group theo ngày + tính tổng thu/chi theo ngày để hiển thị trên header.
   // Transfer không tính vào income/expense (đã là dòng trung chuyển giữa 2 account của cùng user).
-  const groups = useMemo<Group[]>(() => {
-    const map = new Map<string, { rows: Row[]; income: number; expense: number }>();
-    for (const row of transactions) {
-      const d = row.occurred_at.slice(0, 10);
-      const bucket = map.get(d) ?? { rows: [], income: 0, expense: 0 };
-      bucket.rows.push(row);
-      const type = reportingType(row);
-      if (type === 'income') bucket.income += Number(row.amount);
-      else if (type === 'expense') bucket.expense += Number(row.amount);
-      map.set(d, bucket);
-    }
-    return Array.from(map.entries())
-      .sort(([a], [b]) => (a < b ? 1 : -1))
-      .map(([date, bucket]) => ({
-        date,
-        rows: bucket.rows,
-        income: bucket.income,
-        expense: bucket.expense,
-      }));
-  }, [transactions]);
+  const groups = useMemo(() => groupTransactions(transactions), [transactions]);
 
   const handleDelete = (id: string) => {
     startTransition(async () => {
@@ -193,11 +170,11 @@ export function TransactionList({
               {dateFmt.format(new Date(group.date))}
             </span>
             <span className="font-mono text-xs text-muted-foreground">
-              {m.transactions_group_day_summary({
-                count: group.rows.length,
-                income: formatCurrency(group.income, 'VND'),
-                expense: formatCurrency(group.expense, 'VND'),
-              })}
+              {Object.entries(group.byCurrency).map(([code, summary]) => m.transactions_group_day_summary({
+                count: summary.count,
+                income: formatCurrency(summary.income, code),
+                expense: formatCurrency(summary.expense, code),
+              })).join(' · ')}
             </span>
           </div>
 
@@ -205,14 +182,15 @@ export function TransactionList({
               để tránh columns tràn ngang viewport 768-1023px. */}
           <div className="space-y-2 p-2 lg:hidden">
             {group.rows.map((row) => {
-              const type = reportingType(row);
-              const meta = TYPE_META[type];
+              const meta = row.operation_role === 'movement' ? { label: m.transactions_operation_movement, color: 'text-muted-foreground', badge: 'secondary' as const } : TYPE_META[row.type];
               const CatIcon = row.category ? getIcon(row.category.icon_name) : null;
-              // Keep the account's debit/credit direction; the badge/color uses reporting type.
+              // Chỉ income/expense mới có +/- amount trực tiếp. Transfer là row
+              // đặc biệt (legacy): hiển thị ⇄ (neutral). Transfer mới không có
+              // type='transfer' nữa — chỉ là 2 row income+expense bình thường.
               const sign = row.type === 'income' ? '+' : row.type === 'expense' ? '−' : '⇄';
               const fallbackColor =
-                type === 'income' ? '#7fb069' : type === 'expense' ? '#ff4d4d' : '#64748b';
-              const displayLabel = row.category?.name ?? meta.label();
+                row.type === 'income' ? '#7fb069' : row.type === 'expense' ? '#ff4d4d' : '#64748b';
+              const displayLabel = row.operation_role === 'movement' ? (row.operation_kind === 'withdrawal' ? m.transactions_operation_withdrawal() : m.transfer_form_title()) : row.category?.name ?? TYPE_META[row.type].label();
               return (
                 <div
                   key={row.id}
@@ -226,7 +204,7 @@ export function TransactionList({
                   >
                     {CatIcon ? (
                       <CatIcon className="size-3" />
-                    ) : type === 'transfer' ? (
+                    ) : row.type === 'transfer' ? (
                       <ArrowLeftRight className="size-3" />
                     ) : row.type === 'income' ? (
                       <ArrowDownLeft className="size-3" />
@@ -267,14 +245,14 @@ export function TransactionList({
                         <MoreVertical className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setEditingTransaction(row)}>
-                          <Pencil className="size-4" /> {m.common_edit()}
+                        <DropdownMenuItem onClick={() => row.operation_id ? setOperationTransaction(row) : setEditingTransaction(row)}>
+                          {row.operation_id ? <ArrowLeftRight className="size-4" /> : <Pencil className="size-4" />} {row.operation_id ? m.transactions_operation_view() : m.common_edit()}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           variant="destructive"
                           onClick={() => setDeletingTransaction(row)}
                         >
-                          <Trash2 className="size-4" /> {m.common_delete()}
+                          <Trash2 className="size-4" /> {row.operation_id ? m.transactions_operation_delete() : m.common_delete()}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -307,13 +285,12 @@ export function TransactionList({
             <Table>
               <TableBody>
                 {group.rows.map((row) => {
-                  const type = reportingType(row);
-                  const meta = TYPE_META[type];
+                  const meta = row.operation_role === 'movement' ? { label: m.transactions_operation_movement, color: 'text-muted-foreground', badge: 'secondary' as const } : TYPE_META[row.type];
                   const CatIcon = row.category ? getIcon(row.category.icon_name) : null;
                   const AccIcon = getIcon(row.account.icon_name ?? '');
                   const sign = row.type === 'income' ? '+' : row.type === 'expense' ? '−' : '⇄';
-                  const isTransfer = type === 'transfer';
-                  const displayLabel = row.category?.name ?? meta.label();
+                  const isTransfer = row.type === 'transfer';
+                  const displayLabel = row.operation_role === 'movement' ? (row.operation_kind === 'withdrawal' ? m.transactions_operation_withdrawal() : m.transfer_form_title()) : row.category?.name ?? TYPE_META[row.type].label();
                   return (
                     <TableRow key={row.id}>
                       <TableCell>
@@ -323,7 +300,7 @@ export function TransactionList({
                             style={{
                               backgroundColor:
                                 row.category?.color ??
-                                (type === 'income' ? '#7fb069' : type === 'expense' ? '#ff4d4d' : '#64748b'),
+                                (row.type === 'income' ? '#7fb069' : row.type === 'expense' ? '#ff4d4d' : '#64748b'),
                             }}
                             aria-hidden="true"
                           >
@@ -352,7 +329,7 @@ export function TransactionList({
                                 </>
                               ) : null}
                             </div>
-                            {row.type === 'transfer' ? null : (
+                            {isTransfer ? null : (
                               <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                                 <span
                                   className="inline-flex size-3 shrink-0 items-center justify-center border border-border"
@@ -374,19 +351,19 @@ export function TransactionList({
                           <Button
                             variant="ghost"
                             size="sm"
-                            aria-label={m.accounts_actions_aria()}
-                            onClick={() => setEditingTransaction(row)}
+                            aria-label={row.operation_id ? m.transactions_operation_view() : m.common_edit()}
+                            onClick={() => row.operation_id ? setOperationTransaction(row) : setEditingTransaction(row)}
                           >
-                            <Pencil className="size-3.5" /> {m.common_edit()}
+                            {row.operation_id ? <ArrowLeftRight className="size-3.5" /> : <Pencil className="size-3.5" />} {row.operation_id ? m.transactions_operation_view() : m.common_edit()}
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
-                            aria-label={m.accounts_actions_aria()}
+                            aria-label={row.operation_id ? m.transactions_operation_delete() : m.common_delete()}
                             onClick={() => setDeletingTransaction(row)}
                             data-destructive="true"
                           >
-                            <Trash2 className="size-3.5" /> {m.common_delete()}
+                            <Trash2 className="size-3.5" /> {row.operation_id ? m.transactions_operation_delete() : m.common_delete()}
                           </Button>
                         </div>
                       </TableCell>
@@ -399,9 +376,11 @@ export function TransactionList({
         </div>
       ))}
 
+      <OperationDialog key={`operation-${operationTransaction?.operation_id ?? 'closed'}`} transaction={operationTransaction} onClose={() => setOperationTransaction(null)} />
+
       {/* Edit form mở qua state lifting */}
       <TransactionForm
-        key={editingTransaction?.id ?? 'closed'}
+        key={`edit-${editingTransaction?.id ?? 'closed'}`}
         transaction={editingTransaction ?? undefined}
         accounts={accounts}
         categories={categories}
@@ -421,9 +400,9 @@ export function TransactionList({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{m.transactions_delete_title()}</AlertDialogTitle>
+            <AlertDialogTitle>{deletingTransaction?.operation_id ? m.transactions_operation_delete_title() : m.transactions_delete_title()}</AlertDialogTitle>
             <AlertDialogDescription>
-              {m.transactions_delete_desc()}
+              {deletingTransaction?.operation_id ? m.transactions_operation_delete_desc() : m.transactions_delete_desc()}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -61,6 +61,9 @@ export interface Account {
 }
 
 export interface Transaction {
+  operation_id: string | null;
+  operation_kind: 'transfer' | 'withdrawal' | null;
+  operation_role: 'movement' | 'fee' | null;
   id: string;
   user_id: string;
   account_id: string;

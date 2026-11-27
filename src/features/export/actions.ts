@@ -4,8 +4,6 @@
 // Trả về CSV string (BOM + UTF-8) + filename. Client sẽ tạo Blob và trigger download.
 
 import { createClient } from '@/lib/supabase/server';
-import { reportingType } from '@/lib/transactions/reporting';
-import { readAllRows } from '@/lib/supabase/read-all';
 import * as m from '@/paraglide/messages';
 
 function csvEscape(value: unknown): string {
@@ -45,26 +43,31 @@ export async function exportTransactionsCSV(): Promise<ExportResult> {
   } = await supabase.auth.getUser();
   if (!user) throw new Error('Unauthorized');
 
-  const data = await readAllRows(supabase
+  const { data, error } = await supabase
     .from('transactions')
     .select(
-      'occurred_at, type, amount, note, account:accounts(name, currency_code), category:categories(name, withdrawal_fee)',
+      'occurred_at, type, amount, note, operation_id, operation_kind, operation_role, account:accounts(name, currency_code), category:categories(name)',
     )
     .eq('user_id', user.id)
-    .order('occurred_at', { ascending: false })
-    .order('id'));
+    .order('occurred_at', { ascending: false });
+  if (error) throw new Error(error.message);
 
   const rows = (data ?? []).map((t) => {
-    const acc = Array.isArray(t.account) ? t.account[0] : t.account;
-    const cat = Array.isArray(t.category) ? t.category[0] : t.category;
+    const account = t.account as unknown as { name: string; currency_code: string } | { name: string; currency_code: string }[] | null;
+    const category = t.category as unknown as { name: string } | { name: string }[] | null;
+    const acc = Array.isArray(account) ? account[0] : account;
+    const cat = Array.isArray(category) ? category[0] : category;
     return {
       [m.csv_txn_col_date()]: t.occurred_at,
-      [m.csv_txn_col_type()]: reportingType(t),
+      [m.csv_txn_col_type()]: t.type,
       [m.csv_txn_col_amount()]: t.amount,
       [m.csv_txn_col_currency()]: acc?.currency_code ?? '',
       [m.csv_txn_col_account()]: acc?.name ?? '',
       [m.csv_txn_col_category()]: cat?.name ?? '',
       [m.csv_txn_col_note()]: t.note ?? '',
+      [m.csv_txn_col_operation()]: t.operation_id ?? '',
+      [m.csv_txn_col_operation_kind()]: t.operation_kind ?? '',
+      [m.csv_txn_col_operation_role()]: t.operation_role ?? '',
     };
   });
 

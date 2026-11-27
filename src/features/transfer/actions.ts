@@ -16,7 +16,8 @@
 
 import { revalidatePath } from 'next/cache';
 import * as m from '@/paraglide/messages';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getUser } from '@/lib/supabase/server';
+import { operationMetadata } from '@/features/transactions/operations';
 import { transferSchema } from './schema';
 import type { TransferInput } from './schema';
 
@@ -29,7 +30,7 @@ async function requireUser() {
   const supabase = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await getUser();
   if (!user) {
     throw new Error(m.common_unauthorized());
   }
@@ -56,6 +57,8 @@ export async function createTransfer(
     date_required: m.zod_date_required,
     date_invalid: m.zod_date_invalid,
     note_max: m.zod_note_max,
+    fee_nonneg: m.zod_fee_nonneg,
+    category_required: m.zod_category_required,
   }).safeParse(formDataToObject(formData));
   if (!parsed.success) {
     return { fieldErrors: parsed.error.flatten().fieldErrors };
@@ -72,7 +75,7 @@ export async function createTransfer(
   // Lookup cả 2 account cùng lúc.
   const { data: accounts, error: lookupErr } = await supabase
     .from('accounts')
-    .select('id, type, is_archived')
+    .select('id, type, is_archived, currency_code')
     .eq('user_id', user.id)
     .in('id', [data.from_account_id, data.to_account_id]);
   if (lookupErr) {
@@ -87,6 +90,10 @@ export async function createTransfer(
     return { error: m.action_account_err_archived() };
   }
 
+  if (fromAcc.currency_code !== toAcc.currency_code) {
+    return { error: m.transactions_operation_currency_mismatch() };
+  }
+
   // Validate cash → cash (cash wallet không cần transfer — chỉ cần withdraw/deposit).
   if (fromAcc.type === 'cash' && toAcc.type === 'cash') {
     return { error: m.action_transfer_err_cash_to_cash() };
@@ -99,8 +106,18 @@ export async function createTransfer(
     ? `Chuyển tiền: ${data.note}`.trim()
     : 'Chuyển tiền';
 
+  if (data.fee > 0) {
+    const { data: category, error } = await supabase.from('categories').select('id, type')
+      .eq('id', data.fee_category_id!).eq('user_id', user.id).maybeSingle();
+    if (error) return { error: m.common_save_failed() };
+    if (!category || category.type !== 'expense') return { fieldErrors: { fee_category_id: [m.zod_category_invalid()] } };
+  }
+
+  const operation = operationMetadata('transfer');
   const rows = [
     {
+      ...operation,
+      operation_role: 'movement' as const,
       user_id: user.id,
       account_id: data.from_account_id,
       category_id: null,
@@ -110,6 +127,8 @@ export async function createTransfer(
       note: transferNote,
     },
     {
+      ...operation,
+      operation_role: 'movement' as const,
       user_id: user.id,
       account_id: data.to_account_id,
       category_id: null,
@@ -120,7 +139,13 @@ export async function createTransfer(
     },
   ];
 
-  const { error: insErr } = await supabase.from('transactions').insert(rows);
+  const linkedRows = data.fee > 0 ? [...rows, {
+    ...operation, operation_role: 'fee' as const, user_id: user.id,
+    account_id: data.from_account_id, category_id: data.fee_category_id!, type: 'expense' as const,
+    amount: data.fee, occurred_at: data.occurred_at,
+    note: data.note ? `${m.transactions_operation_fee()}: ${data.note}` : m.transactions_operation_fee(),
+  }] : rows;
+  const { error: insErr } = await supabase.from('transactions').insert(linkedRows);
   if (insErr) {
     if (insErr.code === '23514') {
       return { error: m.action_err_check_violation() };
@@ -132,5 +157,7 @@ export async function createTransfer(
   revalidatePath('/transactions');
   revalidatePath('/accounts');
   revalidatePath('/dashboard');
+  revalidatePath('/budgets');
+  revalidatePath('/categories');
   return null;
 }

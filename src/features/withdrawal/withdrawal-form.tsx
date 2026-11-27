@@ -48,6 +48,7 @@ import {
 
 import { getIcon } from '@/features/categories/icon-catalog';
 import { useDialogFormState } from '@/lib/hooks/use-dialog-form-state';
+import { formatCurrency } from '@/lib/format';
 import { notify } from '@/lib/toast';
 import type { Account, Category } from '@/types/database';
 import { createWithdrawal, type ActionState } from './actions';
@@ -78,8 +79,6 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-const formatVnd = (n: number): string =>
-  n.toLocaleString('vi-VN', { maximumFractionDigits: 0 });
 
 export function WithdrawalForm({
   accounts,
@@ -116,15 +115,15 @@ export function WithdrawalForm({
   );
   const [amount, setAmount] = useState<string>('');
   const [fee, setFee] = useState<string>(
-    atmCategories[0]?.withdrawal_fee != null
+    atmCategories[0]?.withdrawal_fee != null && sourceOptions[0]?.currency_code === 'VND'
       ? String(atmCategories[0].withdrawal_fee)
       : '0',
   );
   const [occurredAt, setOccurredAt] = useState<string>(todayIso());
 
   // Same bank (3 tx) vs cross bank (5 tx)
-  const isSameBank = sourceId !== '' && bankId !== '' && sourceId === bankId;
-  const txCount = isSameBank ? 3 : 5;
+  const currency = accounts.find((account) => account.id === sourceId)?.currency_code ?? 'VND';
+  const formatAmount = (value: number) => formatCurrency(value, currency);
 
   // Mở dialog: reset form về giá trị mặc định. Viết trong handler (event-driven)
   // thay vì useEffect để tránh "setState in effect" anti-pattern.
@@ -140,7 +139,7 @@ export function WithdrawalForm({
       setCategoryId(atmCategories[0]?.id ?? '');
       setAmount('');
       setFee(
-        atmCategories[0]?.withdrawal_fee != null
+        atmCategories[0]?.withdrawal_fee != null && sourceOptions[0]?.currency_code === 'VND'
           ? String(atmCategories[0].withdrawal_fee)
           : '0',
       );
@@ -151,6 +150,7 @@ export function WithdrawalForm({
 
   // Khi user đổi nguồn → nếu nguồn có trong bankOptions, set bankId = sourceId (same bank mặc định).
   const handleSourceChange = (id: string) => {
+    if (accounts.find((account) => account.id === id)?.currency_code !== currency) setFee('0');
     setSourceId(id);
     if (bankOptions.some((b) => b.id === id)) {
       setBankId(id);
@@ -174,7 +174,7 @@ export function WithdrawalForm({
   const handleCategoryChange = (id: string) => {
     setCategoryId(id);
     const cat = atmCategories.find((c) => c.id === id);
-    if (cat?.withdrawal_fee != null) {
+    if (cat?.withdrawal_fee != null && currency === 'VND') {
       setFee(String(cat.withdrawal_fee));
     }
   };
@@ -329,7 +329,7 @@ export function WithdrawalForm({
                 </SelectContent>
               </Select>
               <p className="font-body text-xs text-muted-foreground">
-                {m.withdrawal_bank_hint({ count: txCount })}
+                {m.withdrawal_bank_hint()}
               </p>
               {fieldError('withdrawal_bank_account_id') ? (
                 <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
@@ -347,7 +347,7 @@ export function WithdrawalForm({
                   { value: FIRST_CATEGORY, label: m.withdrawal_category_placeholder() },
                   ...atmCategories.map((c) => ({
                     value: c.id,
-                    label: `${c.name} (${formatVnd(c.withdrawal_fee ?? 0)}đ)`,
+                    label: c.withdrawal_fee == null || currency !== 'VND' ? c.name : `${c.name} (${formatAmount(c.withdrawal_fee)})`,
                   })),
                 ]}
                 onValueChange={(v) => v && v !== FIRST_CATEGORY && handleCategoryChange(v)}
@@ -373,7 +373,7 @@ export function WithdrawalForm({
                               <Icon className="size-3" />
                             </span>
                             <span>
-                              {cat.name} ({formatVnd(cat.withdrawal_fee ?? 0)}đ)
+                              {cat.name}{cat.withdrawal_fee == null || currency !== 'VND' ? '' : ` (${formatAmount(cat.withdrawal_fee)})`}
                             </span>
                           </span>
                         </SelectItem>
@@ -420,7 +420,6 @@ export function WithdrawalForm({
                   value={fee}
                   onChange={(e) => setFee(e.target.value)}
                   placeholder="0"
-                  required
                 />
                 <p className="font-body text-xs text-muted-foreground">
                   {m.withdrawal_fee_hint()}
@@ -470,9 +469,9 @@ export function WithdrawalForm({
                 {m.withdrawal_total_label()}
               </div>
               <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono text-2xl font-bold">{formatVnd(total)}</span>
+                <span className="font-mono text-2xl font-bold">{formatAmount(total)}</span>
                 <span className="font-body text-sm text-muted-foreground">
-                  = {formatVnd(amountNum)} + {formatVnd(feeNum)} phí
+                  {m.withdrawal_total_breakdown({ amount: formatAmount(amountNum), fee: formatAmount(feeNum) })}
                 </span>
               </div>
               <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -496,7 +495,6 @@ export function WithdrawalForm({
                 pending ||
                 noSources ||
                 noBanks ||
-                noAtmCategories ||
                 amountNum <= 0 ||
                 !bankId
               }

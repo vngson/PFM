@@ -30,6 +30,7 @@ import { LayoutDashboard, Receipt, Wallet, Target, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buildLocalizedHref, getLocale } from '@/lib/i18n/locale-path';
 import * as m from '@/paraglide/messages';
+import { NavLinkIcon } from './nav-link-icon';
 
 interface NavLink {
   href: string;
@@ -112,12 +113,12 @@ export function MobileNav() {
                       : 'border-transparent text-muted-foreground',
                   )}
                 >
-                  <Icon
+                  <NavLinkIcon
+                    icon={Icon}
                     className={cn(
                       'size-6 shrink-0',
                       active ? 'text-secondary-foreground' : 'text-muted-foreground',
                     )}
-                    aria-hidden
                   />
                 </span>
               </Link>

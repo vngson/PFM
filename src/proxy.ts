@@ -93,7 +93,9 @@ export async function proxy(request: NextRequest) {
     // Supabase auth refresh trên ORIGINAL NextRequest (giữ .cookies extension).
     // Chạy SAU paraglide để AsyncLocalStorage còn active cho updateSession nếu
     // sau này cần đọc locale. Hiện updateSession không cần locale.
-    const supabaseResponse = await updateSession(request);
+    const { response: supabaseResponse, supabase, user } = await updateSession(request);
+    // updateSession có thể refresh/xóa cookie; downstream phải nhận cùng phiên mới.
+    fwdHeaders.set('cookie', request.headers.get('cookie') ?? '');
 
     // Build NextResponse với custom request headers (forward upstream) + keep
     // supabase response cookies (auth refresh).
@@ -124,12 +126,6 @@ export async function proxy(request: NextRequest) {
       pathname === '/';
 
     if (!isAllowedPath) {
-      // Forward request headers vào supabase client (updateSession đã tạo user)
-      const { createClient } = await import('@/lib/supabase/server');
-      const supabase = await createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
       if (user) {
         const { data: profile } = await supabase
           .from('profiles')
@@ -137,9 +133,11 @@ export async function proxy(request: NextRequest) {
           .eq('id', user.id)
           .single();
         if (profile?.deleted_at) {
-          return NextResponse.redirect(
+          const redirectResponse = NextResponse.redirect(
             new URL(`/${localeValue}/account-deleted`, request.url),
           );
+          for (const cookie of response.cookies.getAll()) redirectResponse.cookies.set(cookie);
+          return redirectResponse;
         }
       }
     }

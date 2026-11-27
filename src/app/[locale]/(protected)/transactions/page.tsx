@@ -1,9 +1,14 @@
 // Trang quản lý giao dịch — Server Component fetch summary + list, Client Component render UI.
-// URL params: ?month=YYYY-MM&type=income|expense|transfer&q=note&page=1
+// Bộ lọc lưu trên URL; khoảng ngày tùy chỉnh thay thế tháng, phân trang 50 dòng.
+// 'transfer' không còn ở đây — chip filter transfer đã bị loại bỏ; legacy URL
+// ?type=transfer sẽ fallback về undefined và hiển thị tab "Tất cả".
 // Neo-brutalism: bordered shadow cards cho summary chips, group theo ngày.
 // Full i18n qua Paraglide messages + locale-aware formatters.
 //
-// Month navigation retains the current list until the next month is ready.
+// MonthPicker là client wrapper quản lý useTransition: khi user bấm prev/next
+// tháng, MonthPicker toggle giữa `children` (RSC content) và `loading` (skeleton)
+// dựa trên pending state → skeleton hiển thị ngay lập tức, không phụ thuộc
+// Next.js soft-navigation cache.
 import Link from 'next/link';
 import { TrendingUp, TrendingDown, Wallet } from 'lucide-react';
 
@@ -22,8 +27,9 @@ import { TransactionList } from '@/features/transactions/transaction-list';
 import { FilterChipRow } from '@/features/transactions/filter-chip-row';
 import { MonthPicker } from '@/features/transactions/month-picker';
 import { SearchBox } from '@/features/transactions/search-box';
-import { PaginationNav } from '@/features/transactions/pagination-nav';
-import { parsePage } from '@/features/transactions/pagination';
+import { TransactionPagination } from '@/features/transactions/transaction-pagination';
+import { AdvancedFilters } from '@/features/transactions/advanced-filters';
+import { parseTransactionFilters, hasTransactionFilters, type TransactionSearchParams } from '@/features/transactions/filters';
 import { ExportButton } from '@/features/export/export-button';
 import { exportTransactionsCSV } from '@/features/export/actions';
 import { SkeletonList, SkeletonStat } from '@/components/ui/skeleton-presets';
@@ -37,36 +43,34 @@ function currentMonth(): string {
 }
 
 const PAGE_SIZE = 50;
-const TYPE_VALUES = ['income', 'expense', 'transfer'] as const;
+const TYPE_VALUES = ['income', 'expense'] as const;
 
 interface TransactionsPageProps {
-  searchParams: Promise<{
-    month?: string;
-    type?: string;
-    q?: string;
-    page?: string;
-  }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export default async function TransactionsPage({ searchParams }: TransactionsPageProps) {
-  const sp = await searchParams;
-  const month = sp.month && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : currentMonth();
-
-  // Các fetch không phụ thuộc month (accounts / categories / atm / bank) chạy song
-  // song ở parent để header form không cần vào Suspense — vẫn render ngay frame đầu.
-  // Chỉ phụ thuộc month (summary + txn list) mới đẩy vào TransactionsMonthView.
-  const [accounts, categories, atmCategories, bankOptions] = await Promise.all([
-    listActiveAccounts(),
-    listCategoriesForSelect(),
-    listAtmFeeCategories(),
-    listWithdrawalBankOptions(),
-  ]);
+  const raw = await searchParams;
+  const sp: TransactionSearchParams = Object.fromEntries(
+    Object.entries(raw).map(([key, value]) => [key, typeof value === 'string' ? value : undefined]),
+  );
+  const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : currentMonth();
 
   const typeFilter: Transaction['type'] | undefined = TYPE_VALUES.find(
     (t) => t === sp.type,
   );
   const qFilter = (sp.q ?? '').trim().slice(0, 80); // giới hạn 80 chars tránh query quá dài
-  const page = parsePage(sp.page);
+  const filters = parseTransactionFilters(sp);
+  const page = sp.page && /^\d{1,6}$/.test(sp.page) ? Math.max(1, Number(sp.page)) : 1;
+
+  const [accounts, categories, atmCategories, bankOptions, summary, txnResult] = await Promise.all([
+    listActiveAccounts(),
+    listCategoriesForSelect(),
+    listAtmFeeCategories(),
+    listWithdrawalBankOptions(),
+    getMonthSummary(month),
+    listTransactions({ month, type: typeFilter, q: qFilter, ...filters, offset: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE }),
+  ]);
 
   return (
     <div className="space-y-6 px-4 py-6 md:px-6 md:py-8 lg:mx-auto lg:max-w-6xl">
@@ -97,11 +101,13 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
             atmCategories={atmCategories}
             bankOptions={bankOptions}
           />
-          <TransferForm accounts={accounts} />
+          <TransferForm accounts={accounts} categories={categories} />
           <ExportButton action={exportTransactionsCSV} />
         </div>
       </div>
 
+      {/* MonthPicker: client wrapper toggle giữa loading skeleton và RSC content
+          dựa trên useTransition.pending — skeleton hiện NGAY khi bấm prev/next. */}
       <MonthPicker
         month={month}
         loading={
@@ -118,7 +124,12 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
           month={month}
           typeFilter={typeFilter}
           qFilter={qFilter}
+          filters={filters}
           page={page}
+          accounts={accounts}
+          categories={categories}
+          summary={summary}
+          txnResult={txnResult}
         />
       </MonthPicker>
 
@@ -138,28 +149,28 @@ interface TransactionsMonthViewProps {
   month: string;
   typeFilter: Transaction['type'] | undefined;
   qFilter: string;
+  filters: ReturnType<typeof parseTransactionFilters>;
   page: number;
+  accounts: Awaited<ReturnType<typeof listActiveAccounts>>;
+  categories: Awaited<ReturnType<typeof listCategoriesForSelect>>;
+  summary: Awaited<ReturnType<typeof getMonthSummary>>;
+  txnResult: Awaited<ReturnType<typeof listTransactions>>;
 }
 
-/** The summary and paginated list reuse the same request-scoped month data. */
-async function TransactionsMonthView({
+/** Hiển thị dữ liệu đã tải song song ở page; MonthPicker quản lý trạng thái chờ. */
+function TransactionsMonthView({
   month,
   typeFilter,
   qFilter,
+  filters,
   page,
+  accounts,
+  categories,
+  summary,
+  txnResult,
 }: TransactionsMonthViewProps) {
-  const [summary, accounts, categories, txnResult] = await Promise.all([
-    getMonthSummary(month),
-    listActiveAccounts(),
-    listCategoriesForSelect(),
-    listTransactions({
-      month,
-      type: typeFilter,
-      q: qFilter,
-      page,
-      limit: PAGE_SIZE,
-    }),
-  ]);
+  const isFiltered = !!typeFilter || !!qFilter || hasTransactionFilters(filters);
+  const clearHref = buildLocalizedHref(`/transactions?month=${month}`, getLocale());
 
   return (
     <>
@@ -170,6 +181,7 @@ async function TransactionsMonthView({
           (~1152px) làm cards phình quá to. UI-UX ProMax: left-aligned,
           compact, content list bên dưới giữ full-width bình thường. */}
       <div className="space-y-3">
+        <p className="text-xs text-muted-foreground">{m.transactions_summary_month({ month })}</p>
         {Object.keys(summary.byCurrency).length === 0 ? (
           <div className="border-2 border-dashed border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
             {m.transactions_empty_desc()}
@@ -188,8 +200,8 @@ async function TransactionsMonthView({
         )}
       </div>
 
-      {/* Filter + search */}
-      <div className="space-y-3">
+      {/* Desktop: bộ lọc loại, tìm kiếm và mở bộ lọc nâng cao trên cùng một hàng. */}
+      <div className="my-5 grid gap-4 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center lg:gap-x-6">
         <FilterChipRow
           currentType={typeFilter ?? null}
         />
@@ -197,24 +209,21 @@ async function TransactionsMonthView({
           defaultValue={qFilter}
           placeholder={m.transactions_search_placeholder()}
         />
+        <AdvancedFilters accounts={accounts} categories={categories} />
+        {isFiltered && <Link href={clearHref} className="text-sm font-bold underline underline-offset-4 lg:col-span-3">{m.transactions_filter_reset()}</Link>}
       </div>
 
       <TransactionList
         transactions={txnResult.rows}
         accounts={accounts}
         categories={categories}
-        isFiltered={!!typeFilter || !!qFilter}
-        clearHref={`/transactions?month=${month}`}
+        isFiltered={isFiltered}
+        clearHref={clearHref}
       />
 
-      {/* Empty state khi filter không match */}
-      {txnResult.rows.length === 0 && (typeFilter || qFilter) ? (
-        <p className="text-center text-sm text-muted-foreground">
-          {m.search_empty_for_query({ query: qFilter })} {/* reuse search empty */}
-        </p>
-      ) : null}
-
-      <PaginationNav page={txnResult.page} pageCount={txnResult.pageCount} totalCount={txnResult.totalCount} />
+      {(page > 1 || txnResult.hasMore) && (
+        <TransactionPagination page={page} hasMore={txnResult.hasMore} />
+      )}
     </>
   );
 }

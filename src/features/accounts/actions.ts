@@ -6,7 +6,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import * as m from '@/paraglide/messages';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getUser } from '@/lib/supabase/server';
 import { buildLocalizedHref, getLocale } from '@/lib/i18n/locale-path';
 import { accountSchema } from './schema';
 import type { AccountInput } from './schema';
@@ -22,7 +22,7 @@ async function requireUser() {
   const supabase = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await getUser();
   if (!user) {
     throw new Error(m.common_unauthorized());
   }

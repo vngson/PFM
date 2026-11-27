@@ -32,6 +32,9 @@ import {
 import { getIcon } from '@/features/categories/icon-catalog';
 import { useDialogFormState } from '@/lib/hooks/use-dialog-form-state';
 import { trackFormViewport } from '@/lib/form-viewport';
+import { browserPreferenceStorage, readEntryPreferences, saveEntryPreferences, type EntryTemplate } from './entry-preferences';
+import { useTransactionPreferenceUser } from './preference-scope';
+import { formatCurrency } from '@/lib/format';
 import { notify } from '@/lib/toast';
 import type { Account, Category, Transaction } from '@/types/database';
 import {
@@ -82,6 +85,9 @@ export function TransactionForm({
   onOpenChange,
 }: TransactionFormProps) {
   const isEdit = !!transaction;
+  const preferenceUser = useTransactionPreferenceUser();
+  const [preferences, setPreferences] = useState(() => readEntryPreferences(browserPreferenceStorage(), preferenceUser));
+  const submitted = useRef<EntryTemplate | null>(null);
   const action = isEdit
     ? updateTransaction.bind(null, transaction!.id)
     : createTransaction;
@@ -94,15 +100,23 @@ export function TransactionForm({
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : openState;
   const setOpen = (next: boolean) => {
+    if (next && !isEdit) {
+      const saved = readEntryPreferences(browserPreferenceStorage(), preferenceUser);
+      setPreferences(saved);
+      setAmount(''); setNote('');
+      if (accounts.some((account) => account.id === saved.accountId)) setAccountId(saved.accountId!);
+    }
     if (!isControlled) setOpenState(next);
     onOpenChange?.(next);
   };
   const formRef = useRef<HTMLFormElement>(null);
   const [type, setType] = useState<Transaction['type']>(transaction?.type ?? 'expense');
   const [accountId, setAccountId] = useState<string>(
-    transaction?.account_id ?? accounts[0]?.id ?? '',
+    transaction?.account_id ?? (accounts.some((account) => account.id === preferences.accountId) ? preferences.accountId! : accounts[0]?.id ?? ''),
   );
-  const [categoryId, setCategoryId] = useState<string>(transaction?.category_id ?? '');
+  const [categoryId, setCategoryId] = useState<string>(transaction ? transaction.category_id ?? '' : categories.find((category) => category.type === 'expense')?.id ?? '');
+  const [amount, setAmount] = useState(transaction?.amount?.toString() ?? '');
+  const [note, setNote] = useState(transaction?.note ?? '');
 
   // Shake animation khi có error (giống auth form). Effect theo dõi pending
   // transition false→true→false + state có error → trigger đúng 1 lần sau
@@ -129,6 +143,9 @@ export function TransactionForm({
   useEffect(() => {
     if (closeOnSuccess) {
       queueMicrotask(() => {
+        if (!isEdit && submitted.current) {
+          setPreferences(saveEntryPreferences(browserPreferenceStorage(), preferenceUser, submitted.current));
+        }
         setOpen(false);
         notify.success(isEdit ? m.transactions_update_toast() : m.transactions_create_toast());
       });
@@ -147,7 +164,7 @@ export function TransactionForm({
   // (effectiveCategoryId) và apply via setState in render — React sẽ skip
   // re-render nếu giá trị không đổi (cùng pattern "derived state during
   // render" React docs khuyến nghị).
-  const effectiveCategoryId = filteredCategories.some((c) => c.id === categoryId)
+  const effectiveCategoryId = !categoryId || filteredCategories.some((c) => c.id === categoryId)
     ? categoryId
     : (filteredCategories[0]?.id ?? '');
   if (effectiveCategoryId !== categoryId) {
@@ -177,6 +194,22 @@ export function TransactionForm({
   const categoryValue = categoryId || FIRST_ACCOUNT;
 
   const showTrigger = trigger !== 'hidden';
+  const recent = preferences.recent.filter((entry) =>
+    accounts.some((account) => account.id === entry.accountId)
+    && (!entry.categoryId || categories.some((category) => category.id === entry.categoryId && category.type === entry.type)),
+  );
+  const presets = [
+    { label: m.transactions_preset_coffee(), icon: 'Coffee' },
+    { label: m.transactions_preset_lunch(), icon: 'Utensils' },
+    { label: m.transactions_preset_fuel(), icon: 'Fuel' },
+  ].flatMap((preset) => {
+    const category = categories.find((item) => item.type === 'expense' && item.icon_name === preset.icon);
+    return category ? [{ ...preset, categoryId: category.id }] : [];
+  });
+  function applyTemplate(entry: EntryTemplate) {
+    setType(entry.type); setAccountId(entry.accountId); setCategoryId(entry.categoryId);
+    setAmount(String(entry.amount)); setNote(entry.note);
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -196,8 +229,34 @@ export function TransactionForm({
           </DialogDescription>
         </DialogHeader>
 
-        <form ref={formRef} action={formAction}>
+        <form ref={formRef} action={formAction} onSubmit={(event) => {
+          if (isEdit) return;
+          const values = new FormData(event.currentTarget);
+          submitted.current = {
+            accountId: String(values.get('account_id') ?? ''), categoryId: String(values.get('category_id') ?? ''),
+            type: values.get('type') === 'income' ? 'income' : 'expense',
+            amount: Number(values.get('amount')), note: String(values.get('note') ?? ''),
+          };
+        }}>
           <div className="space-y-4">
+            {!isEdit && (presets.length > 0 || recent.length > 0) && (
+              <div className="space-y-3 border-b-2 border-border pb-4">
+                <p className="text-sm font-bold">{m.transactions_quick_templates()}</p>
+                <div className="flex flex-wrap gap-2">
+                  {presets.map((preset) => <Button key={preset.icon} type="button" variant="outline" size="sm" disabled={pending} onClick={() => {
+                    setType('expense'); setCategoryId(preset.categoryId); setAmount(''); setNote(preset.label);
+                  }}>{preset.label}</Button>)}
+                </div>
+                {recent.length > 0 && <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground">{m.transactions_recent_templates()}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {recent.map((entry, index) => <Button key={index} type="button" variant="outline" size="sm" className="max-w-full" disabled={pending} onClick={() => applyTemplate(entry)}>
+                      <span className="truncate">{entry.note || categories.find((category) => category.id === entry.categoryId)?.name || m.transactions_no_category()} · {formatCurrency(entry.amount, accounts.find((account) => account.id === entry.accountId)!.currency_code)}</span>
+                    </Button>)}
+                  </div>
+                </div>}
+              </div>
+            )}
             {state?.error ? (
               <Alert variant="destructive">
                 <AlertDescription>{state.error}</AlertDescription>
@@ -334,7 +393,8 @@ export function TransactionForm({
                   inputMode="decimal"
                   step="any"
                   min="0"
-                  defaultValue={transaction?.amount ?? ''}
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
                   placeholder="0"
                   required
                 />
@@ -366,7 +426,8 @@ export function TransactionForm({
               <Input
                 id="note"
                 name="note"
-                defaultValue={transaction?.note ?? ''}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
                 placeholder={m.transactions_form_note_placeholder()}
                 maxLength={200}
               />

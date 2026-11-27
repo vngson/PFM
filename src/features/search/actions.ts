@@ -3,7 +3,7 @@
 // Global search action — tìm transactions, accounts, categories theo query.
 // Chạy song song 3 query, trả kết quả gom nhóm theo loại.
 
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getUser } from '@/lib/supabase/server';
 import { getNumberLocale } from '@/lib/format';
 import * as m from '@/paraglide/messages';
 
@@ -30,7 +30,7 @@ export async function globalSearch(query: string): Promise<SearchResults> {
   const supabase = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await getUser();
   if (!user) {
     return { transactions: [], accounts: [], categories: [], total: 0 };
   }

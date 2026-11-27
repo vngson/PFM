@@ -27,10 +27,11 @@ export function MonthPicker({ month, children, loading }: MonthPickerProps) {
   const navigate = (nextMonth: string) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set('month', nextMonth);
-    // Reset cursor + search vì dataset tháng mới hoàn toàn khác.
+    // Đổi tháng kết thúc khoảng ngày tùy chỉnh và đặt lại phân trang.
     params.delete('before');
     params.delete('page');
-    params.delete('q');
+    params.delete('start');
+    params.delete('end');
     startTransition(() => {
       router.push(`?${params.toString()}`, { scroll: false });
     });

@@ -18,7 +18,7 @@
 //   "GD/NS/ĐK" dài dòng.
 // Desktop (≥md): giữ table nguyên bản.
 
-import { useEffect, useMemo, useState, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 import {
   MoreVertical,
   Trash2,
@@ -59,62 +59,27 @@ import {
 
 import { getIcon } from './icon-catalog';
 import type { Category } from '@/types/database';
-import { countCategoryUsage, deleteCategory } from './actions';
+import { deleteCategory, type CategoryWithUsage } from './actions';
 import { notify } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import * as m from '@/paraglide/messages';
 
 interface CategoryListProps {
-  categories: Category[];
+  categories: CategoryWithUsage[];
   /** Bấm Sửa → page handler set editingCategory thay vì list tự quản lý. */
   onEditCategory: (cat: Category) => void;
 }
 
-type Usage = { txn: number; budget: number; recurring: number };
 type Tab = 'expense' | 'income';
 
 export function CategoryList({ categories, onEditCategory }: CategoryListProps) {
   const [pending, startTransition] = useTransition();
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('expense');
-  // Usage tách riêng khỏi categories — tránh re-render khi usage update,
-  // và tránh effect vô tận do setItems trong effect.
-  const [usageMap, setUsageMap] = useState<Record<string, Usage>>({});
-
-  // Stable id signature — chỉ thay đổi khi id set thực sự khác.
-  // Trigger usage fetch một lần mỗi khi list id đổi (create/delete category).
-  const idsKey = useMemo(() => categories.map((c) => c.id).join(','), [categories]);
-
-  // Lazy-load usage cho tất cả categories (sau khi mount, không block render).
-  useEffect(() => {
-    let cancelled = false;
-    // allSettled: 1 fetch fail (vd HMR abort, network drop) không kéo theo
-    // cả batch — mỗi category vẫn nhận được count (0 nếu fail) thay vì stuck.
-    void Promise.allSettled(
-      categories.map((c) =>
-        countCategoryUsage(c.id).then((usage) => ({ id: c.id, usage })),
-      ),
-    ).then((results) => {
-      if (cancelled) return;
-      const map: Record<string, Usage> = {};
-      for (const r of results) {
-        if (r.status === 'fulfilled') {
-          map[r.value.id] = r.value.usage;
-        } else {
-          // Fail im lặng — giữ slot trống → cell hiển thị '…' cho row đó,
-          // các row khác vẫn render bình thường.
-          console.warn('countCategoryUsage failed', r.reason);
-        }
-      }
-      setUsageMap(map);
-    });
-    return () => {
-      cancelled = true;
-    };
-    // idsKey thay đổi chỉ khi id set thực sự khác — tránh re-fetch vô tận
-    // nếu để `[categories]` (category object reference đổi mỗi render).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idsKey]);
+  const usageMap = useMemo(
+    () => Object.fromEntries(categories.map((category) => [category.id, category.usage])),
+    [categories],
+  );
 
   const handleDelete = (id: string) => {
     startTransition(async () => {

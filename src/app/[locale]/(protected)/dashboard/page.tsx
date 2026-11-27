@@ -2,16 +2,21 @@
 // Charts wrap trong Suspense để streaming từng phần, với skeleton fallback.
 // Full i18n qua Paraglide messages + locale-aware format.
 //
-// Month navigation retains the previous content while independent sections load.
+// MonthPicker là client wrapper quản lý useTransition: khi user bấm prev/next
+// tháng, MonthPicker toggle giữa `children` (DashboardMonthView) và `loading`
+// (skeleton) dựa trên pending → skeleton hiện NGAY khi bấm, không phụ thuộc
+// Next.js soft-navigation cache. Header + quick actions không phụ thuộc month.
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Wallet, Tag, ArrowRight, Receipt, Target, TrendingUp, TrendingDown } from 'lucide-react';
 
-import { createClient, getRequestUser } from '@/lib/supabase/server';
-import { getAccountRows, getCategoryRows } from '@/lib/supabase/queries';
-import { getMonthSummary } from '@/features/transactions/actions';
+import { createClient, getUser } from '@/lib/supabase/server';
+import { listActiveAccounts, listCategoriesForSelect } from '@/features/transactions/queries';
 import { SkeletonCard, SkeletonStat } from '@/components/ui/skeleton-presets';
+import { MonthInsights } from '@/features/dashboard/month-insights';
 import { DashboardCharts } from '@/features/dashboard/dashboard-charts';
+import { getMonthSummary } from '@/features/transactions/actions';
+import { getAccountBalances } from '@/features/dashboard/chart-actions';
 import { MonthPicker } from '@/features/transactions/month-picker';
 import { OnboardingWizard } from '@/features/onboarding/wizard';
 import { convertToVND } from '@/lib/fx';
@@ -31,7 +36,9 @@ export default async function DashboardPage({
 }) {
   const supabase = await createClient();
   const sp = await searchParams;
-  const user = await getRequestUser();
+  const {
+    data: { user },
+  } = await getUser();
 
   // Guard: layout nên redirect khi user null, nhưng RSC streaming có thể render
   // DashboardPage song song trước khi redirect hoàn tất. Tránh null.id crash bằng
@@ -42,21 +49,20 @@ export default async function DashboardPage({
 
   // Tính range tháng cho summary transaction — URL ?month=YYYY-MM override,
   // fallback về tháng hiện tại nếu không có.
-  const month = sp.month && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : currentMonth();
+  const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : currentMonth();
 
   // Fetch dữ liệu KHÔNG phụ thuộc month (header + onboarding + accounts list) ở
   // parent để render ngay frame đầu.
-  const [{ data: profile }, allAccounts, fullCategories] =
+  const [{ data: profile }, fullAccounts, fullCategories] =
     await Promise.all([
       supabase
         .from('profiles')
         .select('username, full_name, currency_code')
         .eq('id', user!.id)
         .single(),
-      getAccountRows(),
-      getCategoryRows(),
+      listActiveAccounts(),
+      listCategoriesForSelect(),
     ]);
-  const fullAccounts = allAccounts.filter((account) => !account.is_archived);
 
   return (
     <div className="space-y-8 px-4 py-6 md:px-6 md:py-8 lg:mx-auto lg:max-w-6xl">
@@ -86,6 +92,8 @@ export default async function DashboardPage({
         </p>
       </div>
 
+      {/* MonthPicker: client wrapper toggle giữa loading skeleton và RSC content
+          dựa trên useTransition.pending — skeleton hiện NGAY khi bấm prev/next. */}
       <MonthPicker
         month={month}
         loading={
@@ -104,10 +112,7 @@ export default async function DashboardPage({
           </div>
         }
       >
-        <Suspense fallback={<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><SkeletonStat /><SkeletonStat /><SkeletonStat /></div>}>
-          <DashboardMonthView month={month} />
-        </Suspense>
-        <DashboardCharts month={month} y={Number(month.slice(0, 4))} m={Number(month.slice(5))} />
+        <DashboardMonthView month={month} />
       </MonthPicker>
 
       {/* Quick actions */}
@@ -156,14 +161,20 @@ interface DashboardMonthViewProps {
   month: string;
 }
 
-/** Month statistics share request data with the forms and category charts. */
+/** Phần nội dung phụ thuộc tháng — fetch stat cards + month range + categories count,
+ * render UI. Tách riêng để khi URL ?month=YYYY-MM đổi, React Suspense ở parent
+ * show skeleton thay vì hiển thị data tháng cũ trong khi RSC mới đang fetch. */
 async function DashboardMonthView({ month }: DashboardMonthViewProps) {
-  const user = await getRequestUser();
+  const {
+    data: { user },
+  } = await getUser();
   if (!user) return null;
-  const [allAccounts, categories, summary] = await Promise.all([
-    getAccountRows(), getCategoryRows(), getMonthSummary(month),
+
+  const [y, monthNum] = month.split('-').map(Number);
+  const [accountBalances, categories, summary] = await Promise.all([
+    getAccountBalances(), listCategoriesForSelect(), getMonthSummary(month),
   ]);
-  const accounts = allAccounts.filter((account) => !account.is_archived);
+  const accounts = accountBalances.filter((account) => !account.is_archived);
 
   // Tính tổng số dư theo currency
   const totalByCurrency = (accounts ?? []).reduce<Record<string, number>>(
@@ -224,11 +235,9 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
                   {formatCurrency(total, code)}
                 </p>
               ))}
-              {Object.keys(totalByCurrency).some((code) => code !== 'VND') ? (
-                <p className="pt-1 font-heading text-2xl font-bold text-foreground">
-                  ≈ {formatCurrency(totalVnd, 'VND')}
-                </p>
-              ) : null}
+              <p className="pt-1 font-heading text-2xl font-bold text-foreground">
+                ≈ {formatCurrency(totalVnd, 'VND')}
+              </p>
               <p className="pt-2 text-xs font-medium text-muted-foreground">
                 {m.dashboard_active_accounts({ count: accounts?.length ?? 0 })}
               </p>
@@ -326,6 +335,23 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
         </div>
       </div>
 
+      <Suspense fallback={<SkeletonCard rows={3} />}>
+        <MonthInsights month={month} />
+      </Suspense>
+
+      {/* Charts grid — stream với skeleton fallback */}
+      <Suspense
+        fallback={
+          <div className="grid gap-5 lg:grid-cols-2">
+            <SkeletonCard rows={5} />
+            <SkeletonCard rows={5} />
+            <SkeletonCard rows={5} />
+            <SkeletonCard rows={5} />
+          </div>
+        }
+      >
+        <DashboardCharts month={month} y={y} m={monthNum} />
+      </Suspense>
     </>
   );
 }

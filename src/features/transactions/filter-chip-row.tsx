@@ -40,7 +40,7 @@ export function FilterChipRow({ currentType }: FilterChipRowProps) {
     } else {
       params.set('type', value);
     }
-    // Keep search, reset pagination when changing type.
+    // Đặt lại phân trang khi đổi loại giao dịch.
     params.delete('before');
     params.delete('page');
     startTransition(() => {

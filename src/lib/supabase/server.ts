@@ -10,6 +10,7 @@ import { cache } from 'react';
  *
  * Lưu ý: trong Next.js 15 `cookies()` là async — phải await.
  */
+// Chỉ dùng lại trong cùng một lượt render RSC; không chia sẻ phiên giữa các request.
 export const createClient = cache(async function createClient() {
   const cookieStore = await cookies();
 
@@ -36,9 +37,14 @@ export const createClient = cache(async function createClient() {
   );
 });
 
-// React cache is scoped to one server render, never shared between users/requests.
-export const getRequestUser = cache(async () => {
+/** Xác thực với Supabase một lần trong mỗi lượt render. */
+export const getUser = cache(async () => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  return supabase.auth.getUser();
+});
+
+// Compatibility for shared request loaders from the remote changes.
+export const getRequestUser = cache(async () => {
+  const { data: { user } } = await getUser();
   return user;
 });

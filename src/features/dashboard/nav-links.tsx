@@ -13,6 +13,7 @@ import { LayoutDashboard, Wallet, Receipt, Target } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { buildLocalizedHref, getLocale } from '@/lib/i18n/locale-path';
 import * as m from '@/paraglide/messages';
+import { NavLinkIcon } from './nav-link-icon';
 
 interface NavLink {
   href: string;
@@ -52,7 +53,7 @@ export function NavLinks() {
               isSoon && 'pointer-events-none opacity-50',
             )}
           >
-            <Icon className="size-4" />
+            <NavLinkIcon icon={Icon} className="size-4" />
             <span>{link.label()}</span>
             {isSoon ? (
               <span className="ml-0.5 text-[10px] uppercase tracking-wide opacity-70">

@@ -2,6 +2,7 @@
 // danh sách giao dịch (server-side render). Load-more qua Link ?before=YYYY-MM-DD.
 import { TrendingDown, TrendingUp } from 'lucide-react';
 
+import { isReportableTransaction } from '@/features/transactions/operations';
 import { Badge } from '@/components/ui/badge';
 import { getIcon } from '@/features/categories/icon-catalog';
 import type { Account } from '@/types/database';
@@ -25,6 +26,7 @@ type Row = {
   id: string;
   occurred_at: string;
   type: 'income' | 'expense' | 'transfer';
+  operation_role: 'movement' | 'fee' | null;
   amount: number;
   note: string | null;
   category: { id: string; name: string; icon_name: string; color: string; type: 'income' | 'expense' } | null;
@@ -47,8 +49,8 @@ export function AccountDetailView({
   let totalIncome = 0;
   let totalExpense = 0;
   for (const t of transactions) {
-    if (t.type === 'income') totalIncome += t.amount;
-    else if (t.type === 'expense') totalExpense += t.amount;
+    if (isReportableTransaction(t) && t.type === 'income') totalIncome += t.amount;
+    else if (isReportableTransaction(t) && t.type === 'expense') totalExpense += t.amount;
     // transfer không tính vào income/expense của account — chỉ là dịch chuyển.
   }
   // Pick the right plural variant — paraglide-js v2 chưa hỗ trợ ICU plural,

@@ -5,7 +5,7 @@
 
 import { revalidatePath } from 'next/cache';
 import * as m from '@/paraglide/messages';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getUser } from '@/lib/supabase/server';
 import { profileSchema, passwordSchema } from './schema';
 import { buildExportPayload, shouldRateLimit } from '@/lib/export/payload-builder';
 import type { ExportPayload } from '@/lib/export/payload-builder';
@@ -35,7 +35,7 @@ async function requireUser() {
   const supabase = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await getUser();
   if (!user) throw new Error(m.common_unauthorized());
   return { supabase, user };
 }

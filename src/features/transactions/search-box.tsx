@@ -64,9 +64,10 @@ export function SearchBox({ defaultValue, placeholder }: SearchBoxProps) {
   };
 
   return (
-    <div className="relative max-w-sm">
+    <div className="relative max-w-sm lg:max-w-none">
       <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
+        aria-label={placeholder ?? m.common_search_placeholder_default()}
         type="text"
         value={value}
         onChange={(e) => handleChange(e.target.value)}

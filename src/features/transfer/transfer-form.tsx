@@ -35,8 +35,9 @@ import {
 
 import { getIcon } from '@/features/categories/icon-catalog';
 import { useDialogFormState } from '@/lib/hooks/use-dialog-form-state';
+import { formatCurrency } from '@/lib/format';
 import { notify } from '@/lib/toast';
-import type { Account } from '@/types/database';
+import type { Account, Category } from '@/types/database';
 import { createTransfer, type ActionState } from './actions';
 import * as m from '@/paraglide/messages';
 
@@ -45,6 +46,7 @@ const FIRST_ACCOUNT = '__first__';
 const initialState: ActionState = null;
 
 interface TransferFormProps {
+  categories: Pick<Category, 'id' | 'name' | 'type'>[];
   accounts: Pick<Account, 'id' | 'name' | 'type' | 'currency_code' | 'color' | 'icon_name'>[];
 }
 
@@ -52,10 +54,8 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-const formatVnd = (n: number): string =>
-  n.toLocaleString('vi-VN', { maximumFractionDigits: 0 });
 
-export function TransferForm({ accounts }: TransferFormProps) {
+export function TransferForm({ accounts, categories }: TransferFormProps) {
   const action = createTransfer;
   const { state, formAction, pending, closeOnSuccess } = useDialogFormState(
     action,
@@ -68,20 +68,29 @@ export function TransferForm({ accounts }: TransferFormProps) {
   const [fromId, setFromId] = useState<string>(accounts[0]?.id ?? '');
   const [toId, setToId] = useState<string>(accounts[1]?.id ?? '');
   const [amount, setAmount] = useState<string>('');
+  const [fee, setFee] = useState('0');
+  const expenseCategories = categories.filter((category) => category.type === 'expense');
+  const [feeCategoryId, setFeeCategoryId] = useState(expenseCategories[0]?.id ?? '');
   const [occurredAt, setOccurredAt] = useState<string>(todayIso());
 
   // To-dropdown: loại trừ account đang chọn làm from.
   const toOptions = useMemo(
-    () => accounts.filter((a) => a.id !== fromId),
+    () => {
+      const source = accounts.find((account) => account.id === fromId);
+      return accounts.filter((account) => account.id !== fromId && account.currency_code === source?.currency_code && !(source?.type === 'cash' && account.type === 'cash'));
+    },
     [accounts, fromId],
   );
+
+  const effectiveToId = toOptions.some((account) => account.id === toId) ? toId : toOptions[0]?.id ?? '';
+  if (effectiveToId !== toId) setToId(effectiveToId);
 
   // Mở dialog: reset form về giá trị mặc định. Event-driven, không dùng useEffect.
   const handleOpenChange = (next: boolean) => {
     if (next) {
       setFromId(accounts[0]?.id ?? '');
       setToId(accounts[1]?.id ?? '');
-      setAmount('');
+      setAmount(''); setFee('0'); setFeeCategoryId(expenseCategories[0]?.id ?? '');
       setOccurredAt(todayIso());
     }
     setOpen(next);
@@ -122,7 +131,7 @@ export function TransferForm({ accounts }: TransferFormProps) {
     </Button>
   );
 
-  const noAccounts = accounts.length < 2;
+  const noAccounts = toOptions.length === 0;
   const amountNum = Number(amount) || 0;
   const fromAcc = accounts.find((a) => a.id === fromId);
   const toAcc = accounts.find((a) => a.id === toId);
@@ -281,6 +290,23 @@ export function TransferForm({ accounts }: TransferFormProps) {
               ) : null}
             </div>
 
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="transfer_fee">{m.transactions_operation_fee()}</Label>
+                <Input id="transfer_fee" name="fee" type="number" min="0" step="0.01" value={fee} onChange={(event) => setFee(event.target.value)} />
+                {fieldError('fee') && <p className="text-sm text-destructive">{fieldError('fee')}</p>}
+              </div>
+              {Number(fee) > 0 && <div className="space-y-2">
+                <Label htmlFor="fee_category_id">{m.transactions_form_category_label()}</Label>
+                <input type="hidden" name="fee_category_id" value={feeCategoryId} />
+                <Select value={feeCategoryId || FIRST_ACCOUNT} items={expenseCategories.map((category) => ({ value: category.id, label: category.name }))} onValueChange={(value) => value && setFeeCategoryId(value)}>
+                  <SelectTrigger id="fee_category_id" className="w-full"><SelectValue placeholder={m.transactions_form_category_label()} /></SelectTrigger>
+                  <SelectContent>{expenseCategories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}</SelectContent>
+                </Select>
+                {fieldError('fee_category_id') && <p className="text-sm text-destructive">{fieldError('fee_category_id')}</p>}
+              </div>}
+            </div>
+
             {/* Preview (read-only) */}
             {fromAcc && toAcc && amountNum > 0 ? (
               <div className="border-2 border-border bg-secondary/30 p-3">
@@ -288,8 +314,9 @@ export function TransferForm({ accounts }: TransferFormProps) {
                   {m.transfer_form_title()}
                 </div>
                 <div className="mt-1 flex items-baseline gap-2">
-                  <span className="font-mono text-2xl font-bold">{formatVnd(amountNum)}</span>
+                  <span className="font-mono text-2xl font-bold">{formatCurrency(amountNum, fromAcc.currency_code)}</span>
                 </div>
+                <p className="mt-2 text-sm">{m.transactions_operation_fee()}: {formatCurrency(Number(fee) || 0, fromAcc.currency_code)}</p>
                 <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span>{fromAcc.name}</span>
                   <ArrowLeftRight className="size-3" />
