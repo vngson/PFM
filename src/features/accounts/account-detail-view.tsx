@@ -1,3 +1,4 @@
+import { getServerLocale } from '@/lib/i18n/server-locale';
 // AccountDetailView: header (icon + name + balance + type + archived badge) + summary chips +
 // danh sách giao dịch (server-side render). Load-more qua Link ?before=YYYY-MM-DD.
 import { TrendingDown, TrendingUp } from 'lucide-react';
@@ -6,20 +7,21 @@ import { isReportableTransaction } from '@/features/transactions/operations';
 import { Badge } from '@/components/ui/badge';
 import { getIcon } from '@/features/categories/icon-catalog';
 import type { Account } from '@/types/database';
+import type { Locale } from '@/paraglide/runtime';
 import { formatCurrency } from '@/lib/format';
 import * as m from '@/paraglide/messages';
 import { AccountTxSection } from './account-tx-section';
 
 const FALLBACK_ICON = 'wallet';
 
-const TYPE_LABELS: Record<Account['type'], () => string> = {
-  cash: () => m.accounts_type_cash(),
-  bank: () => m.accounts_type_bank(),
-  credit_card: () => m.accounts_type_credit_card(),
-  e_wallet: () => m.accounts_type_e_wallet(),
-  savings: () => m.accounts_type_savings(),
-  investment: () => m.accounts_type_investment(),
-  other: () => m.accounts_type_other(),
+const TYPE_LABELS: Record<Account['type'], (locale: Locale) => string> = {
+  cash: (locale) => m.accounts_type_cash({}, { locale }),
+  bank: (locale) => m.accounts_type_bank({}, { locale }),
+  credit_card: (locale) => m.accounts_type_credit_card({}, { locale }),
+  e_wallet: (locale) => m.accounts_type_e_wallet({}, { locale }),
+  savings: (locale) => m.accounts_type_savings({}, { locale }),
+  investment: (locale) => m.accounts_type_investment({}, { locale }),
+  other: (locale) => m.accounts_type_other({}, { locale }),
 };
 
 type Row = {
@@ -27,6 +29,7 @@ type Row = {
   occurred_at: string;
   type: 'income' | 'expense' | 'transfer';
   operation_role: 'movement' | 'fee' | null;
+  operation_kind: 'transfer' | 'withdrawal' | null;
   amount: number;
   note: string | null;
   category: { id: string; name: string; icon_name: string; color: string; type: 'income' | 'expense' } | null;
@@ -40,12 +43,13 @@ interface AccountDetailViewProps {
   hasMore: boolean;
 }
 
-export function AccountDetailView({
+export async function AccountDetailView({
   account,
   transactions,
   nextBefore,
   hasMore,
 }: AccountDetailViewProps) {
+  const locale = await getServerLocale();
   let totalIncome = 0;
   let totalExpense = 0;
   for (const t of transactions) {
@@ -58,10 +62,10 @@ export function AccountDetailView({
   // phần còn lại của codebase (chưa có plural nào khác).
   const txCountLabel =
     transactions.length === 0
-      ? m.account_detail_tx_count_zero()
+      ? m.account_detail_tx_count_zero({}, { locale })
       : transactions.length === 1
-        ? m.account_detail_tx_count_one()
-        : m.account_detail_tx_count_other({ count: transactions.length });
+        ? m.account_detail_tx_count_one({}, { locale })
+        : m.account_detail_tx_count_other({ count: transactions.length }, { locale });
 
   // Wrap header icon rendering in a nested function — react-hooks/static-components
   // lint only allows creating components inside callbacks (not in the function body).
@@ -89,25 +93,25 @@ export function AccountDetailView({
               <h1 className="font-heading text-3xl font-bold uppercase leading-tight tracking-tight">
                 {account.name}
               </h1>
-              <Badge variant="secondary">{TYPE_LABELS[account.type]()}</Badge>
+              <Badge variant="secondary">{TYPE_LABELS[account.type](locale)}</Badge>
               {account.is_archived ? (
-                <Badge variant="outline">{m.account_detail_archived_badge()}</Badge>
+                <Badge variant="outline">{m.account_detail_archived_badge({}, { locale })}</Badge>
               ) : null}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              {m.account_detail_initial_label()}:{' '}
+              {m.account_detail_initial_label({}, { locale })}:{' '}
               <span className="font-medium text-foreground">
-                {formatCurrency(account.initial_balance, account.currency_code)}
+                {formatCurrency(account.initial_balance, account.currency_code, locale)}
               </span>
             </p>
           </div>
         </div>
         <div className="text-right">
           <div className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            {m.accounts_table_balance()}
+            {m.accounts_table_balance({}, { locale })}
           </div>
           <div className="mt-1 font-heading text-3xl font-bold text-foreground">
-            {formatCurrency(account.current_balance, account.currency_code)}
+            {formatCurrency(account.current_balance, account.currency_code, locale)}
           </div>
         </div>
       </header>
@@ -118,14 +122,14 @@ export function AccountDetailView({
         <div className="flex flex-wrap gap-3">
           <SummaryChip
             variant="income"
-            label={m.account_detail_total_income()}
+            label={m.account_detail_total_income({}, { locale })}
             value={totalIncome}
             currencyCode={account.currency_code}
             icon={<TrendingUp className="size-3.5" />}
           />
           <SummaryChip
             variant="expense"
-            label={m.account_detail_total_expense()}
+            label={m.account_detail_total_expense({}, { locale })}
             value={totalExpense}
             currencyCode={account.currency_code}
             icon={<TrendingDown className="size-3.5" />}
@@ -150,7 +154,7 @@ export function AccountDetailView({
   );
 }
 
-function SummaryChip({
+async function SummaryChip({
   variant,
   label,
   value,
@@ -163,6 +167,7 @@ function SummaryChip({
   currencyCode: string;
   icon?: React.ReactNode;
 }) {
+  const locale = await getServerLocale();
   const colorClass =
     variant === 'income'
       ? 'text-income'
@@ -176,7 +181,7 @@ function SummaryChip({
         {label}
       </span>
       {value !== null ? (
-        <span className="font-heading text-base font-bold">{formatCurrency(value, currencyCode)}</span>
+        <span className="font-heading text-base font-bold">{formatCurrency(value, currencyCode, locale)}</span>
       ) : null}
     </div>
   );

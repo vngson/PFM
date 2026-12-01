@@ -10,7 +10,7 @@
 // (requireUser sẽ throw nếu session invalid → page.tsx catch).
 
 import { createClient, getUser } from '@/lib/supabase/server';
-import { cache } from 'react';
+import { getAccountRows } from '@/lib/supabase/queries';
 import * as m from '@/paraglide/messages';
 import { buildMonthComparison, type MonthComparisonRow } from './month-comparison';
 
@@ -174,19 +174,8 @@ export interface AccountBalanceItem {
 }
 
 /** Account balances hiện tại (account.current_balance đã được trigger update). */
-const readAccountBalances = cache(async (): Promise<AccountBalanceItem[]> => {
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from('accounts')
-    .select('id, name, currency_code, icon_name, color, current_balance, is_archived')
-    .eq('user_id', user.id)
-    .order('name', { ascending: true });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as AccountBalanceItem[];
-});
-
 export async function getAccountBalances(): Promise<AccountBalanceItem[]> {
-  return readAccountBalances();
+  return getAccountRows();
 }
 
 export async function getMonthComparison(month: string) {

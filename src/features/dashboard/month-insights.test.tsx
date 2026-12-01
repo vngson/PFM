@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 const { getMonthComparison } = vi.hoisted(() => ({ getMonthComparison: vi.fn() }));
 vi.mock('./chart-actions', () => ({ getMonthComparison }));
+vi.mock('@/lib/i18n/server-locale', () => ({ getServerLocale: async () => 'vi' }));
 import { MonthInsights } from './month-insights';
 import { buildMonthComparison } from './month-comparison';
 import * as m from '@/paraglide/messages';

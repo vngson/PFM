@@ -74,4 +74,12 @@ describe('listTransactions', () => {
     expect(query.eq).toHaveBeenCalledWith('operation_role', 'movement');
   });
 
+  it('filters transfers before pagination using movement metadata and legacy transfer type', async () => {
+    await listTransactions({ type: 'transfer', month: '2026-12', limit: 2 });
+    expect(query.or).toHaveBeenCalledWith('type.eq.transfer,operation_role.eq.movement');
+    expect(query.eq).not.toHaveBeenCalledWith('type', 'transfer');
+    expect(query.eq).toHaveBeenCalledWith('user_id', 'owner');
+    expect(query.range).toHaveBeenCalledWith(0, 2);
+  });
+
 });

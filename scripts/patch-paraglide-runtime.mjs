@@ -11,12 +11,8 @@
 //   1. Insert state injection at the very top of the file (before any const).
 //   2. Replace the export `let serverAsyncLocalStorage = undefined;` with
 //      `export let serverAsyncLocalStorage = _gl.serverAsyncLocalStorage;`
-//      plus an Object.defineProperty that mirrors writes back to _gl.
-//   3. Rewrite function bodies: replace reads of `serverAsyncLocalStorage`,
-//      `_locale`, `localeInitiallySet` with `_gl.*`. Since the export in
-//      step 2 sets the variable to point at _gl on first read, but writes
-//      happen to the local binding, we replace writes too: `serverAsyncLocalStorage = x`
-//      → `_gl.serverAsyncLocalStorage = x`.
+//   3. Mirror storage writes to both the export and _gl; rewrite locale state
+//      reads/writes to _gl so split chunks share the same state.
 //
 // To avoid double-replacement inside the inserted state block, we anchor
 // state init behind a sentinel marker, then start body rewrites after
@@ -57,36 +53,22 @@ let patched = original.replace(
 
 // 2. Replace the export declaration of serverAsyncLocalStorage with one that
 // reads initial value from _gl. The `export let` makes it a writable binding.
-// Then add an Object.defineProperty that intercepts writes for testability.
 patched = patched.replace(
   /export let serverAsyncLocalStorage = undefined;/,
   `export let serverAsyncLocalStorage = _gl.serverAsyncLocalStorage;`,
 );
 
-// 3. From the sentinel onward, replace writes of the three closure variables
-// with writes to _gl. Reads are left intact (the variable still references
-// the initial value, but writes flow through _gl which is the actual source
-// of truth).
-//
-// 3a. serverAsyncLocalStorage =
+// 3. Rewrite state only after the injected block.
 const afterSentinel = patched.indexOf(SENTINEL);
 if (afterSentinel === -1) throw new Error('sentinel not found after patch');
 const before = patched.slice(0, afterSentinel + SENTINEL.length);
 const after = patched.slice(afterSentinel + SENTINEL.length);
 
-// Replace writes of `serverAsyncLocalStorage = ...` with `_gl.serverAsyncLocalStorage = ...`.
-// Avoid `serverAsyncLocalStorage = _gl.serverAsyncLocalStorage` (the export
-// line we already updated) — exclude that line.
+// Keep the ESM live binding in sync: server.js reads the export before calling run().
+// Updating only _gl leaves the export undefined and silently skips the proxy callback.
 let afterRewritten = after.replace(
-  /(\n\s+)(serverAsyncLocalStorage = [^_\n][^\n]*)/g,
-  '$1_gl.serverAsyncLocalStorage = $2'.replace('$2', ''),
-);
-
-// Different approach: replace specific patterns within `after`. Use simple
-// regex but skip the export declaration line we already touched.
-afterRewritten = after.replace(
   /^(\s*)serverAsyncLocalStorage = ([^_].*)$/gm,
-  '$1_gl.serverAsyncLocalStorage = $2',
+  '$1serverAsyncLocalStorage = _gl.serverAsyncLocalStorage = $2',
 );
 
 // 3b. `_locale` and `localeInitiallySet` — rewrite ALL references EXCEPT the

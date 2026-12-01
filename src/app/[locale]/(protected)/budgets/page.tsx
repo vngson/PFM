@@ -1,3 +1,4 @@
+import { getServerLocale } from '@/lib/i18n/server-locale';
 // Trang quản lý ngân sách theo category / tháng.
 // URL params: ?month=YYYY-MM (default = tháng hiện tại).
 // Server Component fetch listBudgetsWithSpent + expense categories.
@@ -16,7 +17,7 @@ import {
   nextMonth,
   previousMonth,
 } from '@/features/budgets/period';
-import { buildLocalizedHref, getLocale } from '@/lib/i18n/locale-path';
+import { buildLocalizedHref } from '@/lib/i18n/locale-path';
 import * as m from '@/paraglide/messages';
 
 interface BudgetsPageProps {
@@ -42,10 +43,11 @@ const MONTH_KEYS = [
 ] as const;
 
 export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
+  const locale = await getServerLocale();
   const sp = await searchParams;
   const month = sp.month && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : currentMonth();
   const [y, mNum] = month.split('-').map(Number);
-  const monthLabel = y && mNum ? `${MONTH_KEYS[mNum - 1]?.() ?? month} ${y}` : month;
+  const monthLabel = y && mNum ? `${MONTH_KEYS[mNum - 1]?.({}, { locale }) ?? month} ${y}` : month;
 
   const [budgets, categories] = await Promise.all([
     listBudgetsWithSpent(month),
@@ -61,14 +63,14 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
         <div>
           <div className="mb-2 inline-flex border-2 border-border bg-secondary px-3 py-1 shadow-brutal-sm">
             <span className="font-heading text-xs font-bold uppercase tracking-wider">
-              {m.budgets_chip()}
+              {m.budgets_chip({}, { locale })}
             </span>
           </div>
           <h1 className="mt-3 font-heading text-4xl font-bold uppercase leading-tight tracking-tight">
-            {m.budgets_page_title()}
+            {m.budgets_page_title({}, { locale })}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {m.budgets_page_subtitle()}
+            {m.budgets_page_subtitle({}, { locale })}
           </p>
         </div>
         <BudgetForm
@@ -80,9 +82,9 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
       {/* Month switcher */}
       <div className="flex items-center justify-center gap-2">
         <Link
-          href={buildLocalizedHref(`/budgets?month=${prev}`, getLocale())}
+          href={buildLocalizedHref(`/budgets?month=${prev}`, locale)}
           className="inline-flex size-10 items-center justify-center border-2 border-border bg-background shadow-brutal-sm transition-all hover:bg-secondary hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
-          aria-label={m.budgets_prev_aria()}
+          aria-label={m.budgets_prev_aria({}, { locale })}
         >
           <ChevronLeft className="size-4" />
         </Link>
@@ -90,9 +92,9 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
           {monthLabel}
         </div>
         <Link
-          href={buildLocalizedHref(`/budgets?month=${next}`, getLocale())}
+          href={buildLocalizedHref(`/budgets?month=${next}`, locale)}
           className="inline-flex size-10 items-center justify-center border-2 border-border bg-background shadow-brutal-sm transition-all hover:bg-secondary hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
-          aria-label={m.budgets_next_aria()}
+          aria-label={m.budgets_next_aria({}, { locale })}
         >
           <ChevronRight className="size-4" />
         </Link>
@@ -104,15 +106,15 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
             <Target className="size-5" />
           </div>
           <p className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            {m.budgets_empty_title()}
+            {m.budgets_empty_title({}, { locale })}
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            {m.budgets_empty_desc()}{' '}
+            {m.budgets_empty_desc({}, { locale })}{' '}
             <Link
-              href={buildLocalizedHref("/categories", getLocale())}
+              href={buildLocalizedHref("/categories", locale)}
               className="font-bold text-foreground underline decoration-2 underline-offset-2"
             >
-              {m.budgets_empty_create_link()}
+              {m.budgets_empty_create_link({}, { locale })}
             </Link>
           </p>
         </div>

@@ -1,7 +1,6 @@
+import { getServerLocale } from '@/lib/i18n/server-locale';
 // Trang quản lý giao dịch — Server Component fetch summary + list, Client Component render UI.
 // Bộ lọc lưu trên URL; khoảng ngày tùy chỉnh thay thế tháng, phân trang 50 dòng.
-// 'transfer' không còn ở đây — chip filter transfer đã bị loại bỏ; legacy URL
-// ?type=transfer sẽ fallback về undefined và hiển thị tab "Tất cả".
 // Neo-brutalism: bordered shadow cards cho summary chips, group theo ngày.
 // Full i18n qua Paraglide messages + locale-aware formatters.
 //
@@ -29,12 +28,12 @@ import { MonthPicker } from '@/features/transactions/month-picker';
 import { SearchBox } from '@/features/transactions/search-box';
 import { TransactionPagination } from '@/features/transactions/transaction-pagination';
 import { AdvancedFilters } from '@/features/transactions/advanced-filters';
-import { parseTransactionFilters, hasTransactionFilters, type TransactionSearchParams } from '@/features/transactions/filters';
+import { parseTransactionFilters, parseTransactionType, hasTransactionFilters, type TransactionSearchParams } from '@/features/transactions/filters';
 import { ExportButton } from '@/features/export/export-button';
 import { exportTransactionsCSV } from '@/features/export/actions';
 import { SkeletonList, SkeletonStat } from '@/components/ui/skeleton-presets';
 import { formatCurrency } from '@/lib/format';
-import { buildLocalizedHref, getLocale } from '@/lib/i18n/locale-path';
+import { buildLocalizedHref } from '@/lib/i18n/locale-path';
 import * as m from '@/paraglide/messages';
 
 function currentMonth(): string {
@@ -43,33 +42,31 @@ function currentMonth(): string {
 }
 
 const PAGE_SIZE = 50;
-const TYPE_VALUES = ['income', 'expense'] as const;
 
 interface TransactionsPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export default async function TransactionsPage({ searchParams }: TransactionsPageProps) {
+  const locale = await getServerLocale();
   const raw = await searchParams;
   const sp: TransactionSearchParams = Object.fromEntries(
     Object.entries(raw).map(([key, value]) => [key, typeof value === 'string' ? value : undefined]),
   );
   const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : currentMonth();
 
-  const typeFilter: Transaction['type'] | undefined = TYPE_VALUES.find(
-    (t) => t === sp.type,
-  );
+  const typeFilter = parseTransactionType(sp.type);
   const qFilter = (sp.q ?? '').trim().slice(0, 80); // giới hạn 80 chars tránh query quá dài
   const filters = parseTransactionFilters(sp);
   const page = sp.page && /^\d{1,6}$/.test(sp.page) ? Math.max(1, Number(sp.page)) : 1;
 
-  const [accounts, categories, atmCategories, bankOptions, summary, txnResult] = await Promise.all([
+  const summaryPromise = getMonthSummary(month);
+  const txnPromise = listTransactions({ month, type: typeFilter, q: qFilter, ...filters, offset: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE });
+  const [accounts, categories, atmCategories, bankOptions] = await Promise.all([
     listActiveAccounts(),
     listCategoriesForSelect(),
     listAtmFeeCategories(),
     listWithdrawalBankOptions(),
-    getMonthSummary(month),
-    listTransactions({ month, type: typeFilter, q: qFilter, ...filters, offset: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE }),
   ]);
 
   return (
@@ -78,14 +75,14 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
         <div>
           <div className="mb-2 inline-flex border-2 border-border bg-secondary px-3 py-1 shadow-brutal-sm">
             <span className="font-heading text-xs font-bold uppercase tracking-wider">
-              {m.nav_transactions()}
+              {m.nav_transactions({}, { locale })}
             </span>
           </div>
           <h1 className="mt-3 font-heading text-4xl font-bold uppercase leading-tight tracking-tight">
-            {m.transactions_page_title()}
+            {m.transactions_page_title({}, { locale })}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {m.transactions_page_subtitle()}
+            {m.transactions_page_subtitle({}, { locale })}
           </p>
         </div>
         <TransactionForm
@@ -128,16 +125,16 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
           page={page}
           accounts={accounts}
           categories={categories}
-          summary={summary}
-          txnResult={txnResult}
+          summaryPromise={summaryPromise}
+          txnPromise={txnPromise}
         />
       </MonthPicker>
 
       {accounts.length === 0 ? (
         <p className="mt-2 text-center text-xs text-muted-foreground">
-          {m.dashboard_create_account_link()}{' '}
-          <Link href={buildLocalizedHref("/accounts", getLocale())} className="font-bold text-foreground underline decoration-2 underline-offset-2">
-            {m.accounts_create_btn()} →
+          {m.dashboard_create_account_link({}, { locale })}{' '}
+          <Link href={buildLocalizedHref("/accounts", locale)} className="font-bold text-foreground underline decoration-2 underline-offset-2">
+            {m.accounts_create_btn({}, { locale })} →
           </Link>
         </p>
       ) : null}
@@ -153,12 +150,12 @@ interface TransactionsMonthViewProps {
   page: number;
   accounts: Awaited<ReturnType<typeof listActiveAccounts>>;
   categories: Awaited<ReturnType<typeof listCategoriesForSelect>>;
-  summary: Awaited<ReturnType<typeof getMonthSummary>>;
-  txnResult: Awaited<ReturnType<typeof listTransactions>>;
+  summaryPromise: ReturnType<typeof getMonthSummary>;
+  txnPromise: ReturnType<typeof listTransactions>;
 }
 
-/** Hiển thị dữ liệu đã tải song song ở page; MonthPicker quản lý trạng thái chờ. */
-function TransactionsMonthView({
+/** Stream the ledger independently of the page header and action forms. */
+async function TransactionsMonthView({
   month,
   typeFilter,
   qFilter,
@@ -166,11 +163,13 @@ function TransactionsMonthView({
   page,
   accounts,
   categories,
-  summary,
-  txnResult,
+  summaryPromise,
+  txnPromise,
 }: TransactionsMonthViewProps) {
+  const locale = await getServerLocale();
+  const [summary, txnResult] = await Promise.all([summaryPromise, txnPromise]);
   const isFiltered = !!typeFilter || !!qFilter || hasTransactionFilters(filters);
-  const clearHref = buildLocalizedHref(`/transactions?month=${month}`, getLocale());
+  const clearHref = buildLocalizedHref(`/transactions?month=${month}`, locale);
 
   return (
     <>
@@ -181,10 +180,10 @@ function TransactionsMonthView({
           (~1152px) làm cards phình quá to. UI-UX ProMax: left-aligned,
           compact, content list bên dưới giữ full-width bình thường. */}
       <div className="space-y-3">
-        <p className="text-xs text-muted-foreground">{m.transactions_summary_month({ month })}</p>
+        <p className="text-xs text-muted-foreground">{m.transactions_summary_month({ month }, { locale })}</p>
         {Object.keys(summary.byCurrency).length === 0 ? (
           <div className="border-2 border-dashed border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-            {m.transactions_empty_desc()}
+            {m.transactions_empty_desc({}, { locale })}
           </div>
         ) : (
           Object.entries(summary.byCurrency).map(([code, s]) => (
@@ -207,10 +206,10 @@ function TransactionsMonthView({
         />
         <SearchBox
           defaultValue={qFilter}
-          placeholder={m.transactions_search_placeholder()}
+          placeholder={m.transactions_search_placeholder({}, { locale })}
         />
         <AdvancedFilters accounts={accounts} categories={categories} />
-        {isFiltered && <Link href={clearHref} className="text-sm font-bold underline underline-offset-4 lg:col-span-3">{m.transactions_filter_reset()}</Link>}
+        {isFiltered && <Link href={clearHref} className="text-sm font-bold underline underline-offset-4 lg:col-span-3">{m.transactions_filter_reset({}, { locale })}</Link>}
       </div>
 
       <TransactionList
@@ -228,7 +227,7 @@ function TransactionsMonthView({
   );
 }
 
-function SummaryCard({
+async function SummaryCard({
   code,
   income,
   expense,
@@ -241,6 +240,7 @@ function SummaryCard({
   net: number;
   count: number;
 }) {
+  const locale = await getServerLocale();
   return (
     // Mobile (<md): flex-col — 3 hàng dọc, m�i hàng 1 item (THU / CHI / RÒNG).
     // Tránh tràn khi số tiền VND dài (vd 23.722.421 ₫) ở viewport ~390px.
@@ -249,33 +249,33 @@ function SummaryCard({
       <div className="flex items-center justify-between gap-2 bg-income/10 px-4 py-2.5 sm:flex-col sm:justify-center sm:gap-1 sm:border-r-2 sm:border-border sm:px-5 sm:py-3">
         <div className="flex items-center gap-1.5 text-income">
           <TrendingUp className="size-3.5 shrink-0" />
-          <span className="font-heading text-xs font-bold uppercase tracking-wider">{m.chart_legend_income()}</span>
+          <span className="font-heading text-xs font-bold uppercase tracking-wider">{m.chart_legend_income({}, { locale })}</span>
         </div>
         <span className="whitespace-nowrap font-heading text-base font-bold text-income sm:text-xl tabular-nums">
-          {formatCurrency(income, code)}
+          {formatCurrency(income, code, locale)}
         </span>
       </div>
       <div className="flex items-center justify-between gap-2 bg-expense/10 px-4 py-2.5 sm:flex-col sm:justify-center sm:gap-1 sm:border-r-2 sm:border-border sm:px-5 sm:py-3">
         <div className="flex items-center gap-1.5 text-expense">
           <TrendingDown className="size-3.5 shrink-0" />
-          <span className="font-heading text-xs font-bold uppercase tracking-wider">{m.chart_legend_expense()}</span>
+          <span className="font-heading text-xs font-bold uppercase tracking-wider">{m.chart_legend_expense({}, { locale })}</span>
         </div>
         <span className="whitespace-nowrap font-heading text-base font-bold text-expense sm:text-xl tabular-nums">
-          {formatCurrency(expense, code)}
+          {formatCurrency(expense, code, locale)}
         </span>
       </div>
       <div className="flex items-center justify-between gap-2 bg-muted/40 px-4 py-2.5 sm:flex-col sm:justify-center sm:gap-1 sm:px-5 sm:py-3">
         <div className="flex items-center gap-1.5 text-muted-foreground">
           <Wallet className="size-3.5 shrink-0" />
           <span className="font-heading text-xs font-bold uppercase tracking-wider">
-            {m.chart_legend_net()} ({count})
+            {m.chart_legend_net({}, { locale })} ({count})
           </span>
         </div>
         <span
           className={`whitespace-nowrap font-heading text-base font-bold tabular-nums sm:text-xl ${net >= 0 ? 'text-income' : 'text-expense'}`}
         >
           {net >= 0 ? '+' : '−'}
-          {formatCurrency(Math.abs(net), code)}
+          {formatCurrency(Math.abs(net), code, locale)}
         </span>
       </div>
     </div>

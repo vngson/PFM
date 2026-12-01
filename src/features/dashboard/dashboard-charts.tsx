@@ -1,3 +1,4 @@
+import { getServerLocale } from '@/lib/i18n/server-locale';
 // Dashboard chart sections — async server components tách ra để
 // cho phép Suspense streaming từng chart độc lập.
 // Each section has its own boundary; pie and top categories share one promise.
@@ -17,15 +18,14 @@ import { getNumberLocale } from '@/lib/format';
 import * as m from '@/paraglide/messages';
 
 interface SectionProps {
-  month: string;
   y: number;
   m: number;
+  trend: ReturnType<typeof getMonthlyTrend>;
+  breakdown: ReturnType<typeof getCategoryBreakdown>;
+  balances: ReturnType<typeof getAccountBalances>;
 }
 
-export function DashboardCharts({ month, y, m: monthNum }: SectionProps) {
-  const trend = getMonthlyTrend(12);
-  const breakdown = getCategoryBreakdown(month);
-  const balances = getAccountBalances();
+export function DashboardCharts({ y, m: monthNum, trend, breakdown, balances }: SectionProps) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <Suspense fallback={<SkeletonCard rows={5} />}>
@@ -45,12 +45,13 @@ export function DashboardCharts({ month, y, m: monthNum }: SectionProps) {
 }
 
 async function TrendChart({ data }: { data: ReturnType<typeof getMonthlyTrend> }) {
+  const locale = await getServerLocale();
   const trend = await data;
   return (
       <ChartCard
-        title={m.chart_trend_title()}
-        subtitle={m.chart_trend_subtitle()}
-        badge={m.chart_trend_badge()}
+        title={m.chart_trend_title({}, { locale })}
+        subtitle={m.chart_trend_subtitle({}, { locale })}
+        badge={m.chart_trend_badge({}, { locale })}
       >
         <MonthlyTrendLine data={trend} />
       </ChartCard>
@@ -60,12 +61,13 @@ async function TrendChart({ data }: { data: ReturnType<typeof getMonthlyTrend> }
 async function SpendingChart({ data, year, month }: {
   data: ReturnType<typeof getCategoryBreakdown>; year: number; month: number;
 }) {
+  const locale = await getServerLocale();
   const categoryBreakdown = await data;
   return (
       <ChartCard
-        title={m.chart_pie_title({ month, year })}
-        subtitle={m.chart_pie_subtitle()}
-        badge={m.chart_pie_badge()}
+        title={m.chart_pie_title({ month, year }, { locale })}
+        subtitle={m.chart_pie_subtitle({}, { locale })}
+        badge={m.chart_pie_badge({}, { locale })}
       >
         <CategoryBreakdown data={categoryBreakdown} />
       </ChartCard>
@@ -73,12 +75,13 @@ async function SpendingChart({ data, year, month }: {
 }
 
 async function BalanceChart({ data }: { data: ReturnType<typeof getAccountBalances> }) {
+  const locale = await getServerLocale();
   const accountBalances = await data;
   return (
       <ChartCard
-        title={m.chart_balance_title()}
-        subtitle={m.chart_balance_subtitle()}
-        badge={m.chart_balance_badge()}
+        title={m.chart_balance_title({}, { locale })}
+        subtitle={m.chart_balance_subtitle({}, { locale })}
+        badge={m.chart_balance_badge({}, { locale })}
       >
         <AccountBalances data={accountBalances.filter((a) => !a.is_archived)} />
       </ChartCard>
@@ -86,22 +89,23 @@ async function BalanceChart({ data }: { data: ReturnType<typeof getAccountBalanc
 }
 
 async function TopCategories({ data }: { data: ReturnType<typeof getCategoryBreakdown> }) {
+  const locale = await getServerLocale();
   const categoryBreakdown = await data;
   return (
       <div className="border-2 border-border bg-card p-5 shadow-brutal-sm">
         <div className="flex items-center justify-between border-b-2 border-border pb-3">
           <div>
             <h2 className="font-heading text-xs font-bold uppercase tracking-wider">
-              {m.chart_top_title()}
+              {m.chart_top_title({}, { locale })}
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {m.chart_top_subtitle()}
+              {m.chart_top_subtitle({}, { locale })}
             </p>
           </div>
         </div>
         {categoryBreakdown.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            {m.chart_top_empty()}
+            {m.chart_top_empty({}, { locale })}
           </p>
         ) : (
           <ul className="mt-4 space-y-2">
@@ -121,11 +125,11 @@ async function TopCategories({ data }: { data: ReturnType<typeof getCategoryBrea
                     {item.pct}%
                   </span>
                   <span className="font-heading text-sm font-bold tabular-nums">
-                    {new Intl.NumberFormat(getNumberLocale(), {
+                    {new Intl.NumberFormat(getNumberLocale(locale), {
                       notation: 'compact',
                       maximumFractionDigits: 1,
                     }).format(item.amount)}
-                    {m.dashboard_currency_suffix()}
+                    {m.dashboard_currency_suffix({}, { locale })}
                   </span>
                 </div>
               </li>

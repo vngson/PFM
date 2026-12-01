@@ -1,3 +1,4 @@
+import { getServerLocale } from '@/lib/i18n/server-locale';
 // Trang chi tiết 1 account — Server Component fetch account + txs của account đó.
 // URL: /accounts/[id]?before=YYYY-MM-DD (cursor cho load more)
 // Không cho edit ở đây — dùng nút Sửa từ /accounts để giữ single source of truth.
@@ -8,7 +9,7 @@ import { ArrowLeft } from 'lucide-react';
 import { getAccountById } from '@/features/accounts/actions';
 import { listTransactions } from '@/features/transactions/actions';
 import { AccountDetailView } from '@/features/accounts/account-detail-view';
-import { buildLocalizedHref, getLocale } from '@/lib/i18n/locale-path';
+import { buildLocalizedHref } from '@/lib/i18n/locale-path';
 import * as m from '@/paraglide/messages';
 
 const PAGE_SIZE = 20;
@@ -22,6 +23,7 @@ export default async function AccountDetailPage({
   params,
   searchParams,
 }: AccountDetailPageProps) {
+  const locale = await getServerLocale();
   const { id } = await params;
   const sp = await searchParams;
   const before = sp.before && /^\d{4}-\d{2}-\d{2}$/.test(sp.before) ? sp.before : undefined;
@@ -43,10 +45,10 @@ export default async function AccountDetailPage({
   return (
     <div className="space-y-6 px-4 py-6 md:px-6 md:py-8 lg:mx-auto lg:max-w-6xl">
       <Link
-        href={buildLocalizedHref('/accounts', getLocale())}
+        href={buildLocalizedHref('/accounts', locale)}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ArrowLeft className="size-4" /> {m.account_detail_back()}
+        <ArrowLeft className="size-4" /> {m.account_detail_back({}, { locale })}
       </Link>
 
       <AccountDetailView

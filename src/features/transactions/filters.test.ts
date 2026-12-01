@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { hasTransactionFilters, parseTransactionFilters } from './filters';
+import { hasTransactionFilters, parseTransactionFilters, parseTransactionType } from './filters';
 
 describe('transaction filters', () => {
+  it('accepts every type offered by the filter chips, including transfers', () => {
+    for (const type of ['income', 'expense', 'transfer']) expect(parseTransactionType(type)).toBe(type);
+    for (const type of [undefined, 'all', 'invalid']) expect(parseTransactionType(type)).toBeUndefined();
+  });
   it('parses combined filters, including a zero amount', () => {
     const filters = parseTransactionFilters({
       account: '550e8400-e29b-41d4-a716-446655440000',

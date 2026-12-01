@@ -1,3 +1,4 @@
+import { getServerLocale } from '@/lib/i18n/server-locale';
 // Trang quản lý tài khoản — Server Component fetch data, Client Component render UI.
 // Neo-brutalism: bordered shadow card title, total chips bold uppercase.
 // Full i18n qua Paraglide messages.
@@ -10,6 +11,7 @@ import { getNumberLocale } from '@/lib/format';
 import * as m from '@/paraglide/messages';
 
 export default async function AccountsPage() {
+  const locale = await getServerLocale();
   const accounts = await listAccounts();
 
   // Tính tổng số dư theo currency
@@ -24,14 +26,14 @@ export default async function AccountsPage() {
         <div>
           <div className="mb-2 inline-flex border-2 border-border bg-secondary px-3 py-1 shadow-brutal-sm">
             <span className="font-heading text-xs font-bold uppercase tracking-wider">
-              {m.accounts_manage()}
+              {m.accounts_manage({}, { locale })}
             </span>
           </div>
           <h1 className="mt-3 font-heading text-4xl font-bold uppercase leading-tight tracking-tight">
-            {m.accounts_page_title()}
+            {m.accounts_page_title({}, { locale })}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {m.accounts_page_subtitle()}
+            {m.accounts_page_subtitle({}, { locale })}
           </p>
         </div>
         <AccountForm />
@@ -48,10 +50,10 @@ export default async function AccountsPage() {
               className="inline-flex items-center gap-2 border-2 border-border bg-card px-3 py-2 shadow-brutal-sm"
             >
               <span className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {m.chart_balance_total({ code })}
+                {m.chart_balance_total({ code }, { locale })}
               </span>
               <span className="font-heading text-base font-bold">
-                {new Intl.NumberFormat(getNumberLocale(), {
+                {new Intl.NumberFormat(getNumberLocale(locale), {
                   style: 'currency',
                   currency: code,
                   maximumFractionDigits: 0,

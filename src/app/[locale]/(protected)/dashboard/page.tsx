@@ -1,3 +1,4 @@
+import { getServerLocale } from '@/lib/i18n/server-locale';
 // Dashboard: stat cards + 3 chart (income/expense trend, category pie, account balances) + quick actions.
 // Charts wrap trong Suspense để streaming từng phần, với skeleton fallback.
 // Full i18n qua Paraglide messages + locale-aware format.
@@ -16,12 +17,12 @@ import { SkeletonCard, SkeletonStat } from '@/components/ui/skeleton-presets';
 import { MonthInsights } from '@/features/dashboard/month-insights';
 import { DashboardCharts } from '@/features/dashboard/dashboard-charts';
 import { getMonthSummary } from '@/features/transactions/actions';
-import { getAccountBalances } from '@/features/dashboard/chart-actions';
+import { getAccountBalances, getCategoryBreakdown, getMonthlyTrend, getMonthComparison } from '@/features/dashboard/chart-actions';
 import { MonthPicker } from '@/features/transactions/month-picker';
 import { OnboardingWizard } from '@/features/onboarding/wizard';
 import { convertToVND } from '@/lib/fx';
 import { formatCurrency, formatMonthLabel } from '@/lib/format';
-import { buildLocalizedHref, getLocale } from '@/lib/i18n/locale-path';
+import { buildLocalizedHref } from '@/lib/i18n/locale-path';
 import * as m from '@/paraglide/messages';
 
 function currentMonth(): string {
@@ -34,6 +35,7 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ month?: string }>;
 }) {
+  const locale = await getServerLocale();
   const supabase = await createClient();
   const sp = await searchParams;
   const {
@@ -50,6 +52,13 @@ export default async function DashboardPage({
   // Tính range tháng cho summary transaction — URL ?month=YYYY-MM override,
   // fallback về tháng hiện tại nếu không có.
   const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : currentMonth();
+
+  // Start independent reads together, before waiting for the header/profile.
+  const balances = getAccountBalances();
+  const summary = getMonthSummary(month);
+  const comparison = getMonthComparison(month);
+  const trend = getMonthlyTrend(12);
+  const breakdown = getCategoryBreakdown(month);
 
   // Fetch dữ liệu KHÔNG phụ thuộc month (header + onboarding + accounts list) ở
   // parent để render ngay frame đầu.
@@ -76,16 +85,16 @@ export default async function DashboardPage({
       <div>
         <div className="mb-2 inline-flex border-2 border-border bg-secondary px-3 py-1 shadow-brutal-sm">
           <span className="font-heading text-xs font-bold uppercase tracking-wider">
-            {m.dashboard_today()}
+            {m.dashboard_today({}, { locale })}
           </span>
         </div>
         <h1 className="mt-3 font-heading text-4xl font-bold uppercase leading-tight tracking-tight">
-          {m.greeting_hello({ name: profile?.full_name ?? profile?.username ?? m.greeting_fallback_name() })}
+          {m.greeting_hello({ name: profile?.full_name ?? profile?.username ?? m.greeting_fallback_name({}, { locale }) }, { locale })}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Email: <span className="font-medium text-foreground">{user!.email}</span>
           {' · '}
-          {m.dashboard_currency_label()}:{' '}
+          {m.dashboard_currency_label({}, { locale })}:{' '}
           <span className="font-medium text-foreground">
             {profile?.currency_code ?? 'VND'}
           </span>
@@ -112,42 +121,43 @@ export default async function DashboardPage({
           </div>
         }
       >
-        <DashboardMonthView month={month} />
+        <DashboardMonthView month={month} balances={balances} summary={summary}
+          comparison={comparison} trend={trend} breakdown={breakdown} />
       </MonthPicker>
 
       {/* Quick actions */}
       <div className="border-2 border-border bg-card p-6 shadow-brutal">
         <h2 className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          {m.dashboard_quick_section()}
+          {m.dashboard_quick_section({}, { locale })}
         </h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Link
-            href={buildLocalizedHref("/accounts", getLocale())}
+            href={buildLocalizedHref("/accounts", locale)}
             className="inline-flex h-12 items-center justify-between border-2 border-border bg-background px-4 font-heading text-xs font-bold uppercase tracking-wider transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
           >
-            {m.dashboard_quick_accounts()} <ArrowRight className="size-4" />
+            {m.dashboard_quick_accounts({}, { locale })} <ArrowRight className="size-4" />
           </Link>
           <Link
-            href={buildLocalizedHref("/categories", getLocale())}
+            href={buildLocalizedHref("/categories", locale)}
             className="inline-flex h-12 items-center justify-between border-2 border-border bg-background px-4 font-heading text-xs font-bold uppercase tracking-wider transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
           >
-            {m.dashboard_quick_categories()} <ArrowRight className="size-4" />
+            {m.dashboard_quick_categories({}, { locale })} <ArrowRight className="size-4" />
           </Link>
           <Link
-            href={buildLocalizedHref("/transactions", getLocale())}
+            href={buildLocalizedHref("/transactions", locale)}
             className="inline-flex h-12 items-center justify-between border-2 border-border bg-background px-4 font-heading text-xs font-bold uppercase tracking-wider transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
           >
             <span className="flex items-center gap-2">
-              <Receipt className="size-4" /> {m.dashboard_quick_transactions()}
+              <Receipt className="size-4" /> {m.dashboard_quick_transactions({}, { locale })}
             </span>
             <ArrowRight className="size-4" />
           </Link>
           <Link
-            href={buildLocalizedHref("/budgets", getLocale())}
+            href={buildLocalizedHref("/budgets", locale)}
             className="inline-flex h-12 items-center justify-between border-2 border-border bg-background px-4 font-heading text-xs font-bold uppercase tracking-wider transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
           >
             <span className="flex items-center gap-2">
-              <Target className="size-4" /> {m.dashboard_quick_budgets()}
+              <Target className="size-4" /> {m.dashboard_quick_budgets({}, { locale })}
             </span>
             <ArrowRight className="size-4" />
           </Link>
@@ -159,20 +169,21 @@ export default async function DashboardPage({
 
 interface DashboardMonthViewProps {
   month: string;
+  balances: ReturnType<typeof getAccountBalances>;
+  summary: ReturnType<typeof getMonthSummary>;
+  comparison: ReturnType<typeof getMonthComparison>;
+  trend: ReturnType<typeof getMonthlyTrend>;
+  breakdown: ReturnType<typeof getCategoryBreakdown>;
 }
 
 /** Phần nội dung phụ thuộc tháng — fetch stat cards + month range + categories count,
  * render UI. Tách riêng để khi URL ?month=YYYY-MM đổi, React Suspense ở parent
  * show skeleton thay vì hiển thị data tháng cũ trong khi RSC mới đang fetch. */
-async function DashboardMonthView({ month }: DashboardMonthViewProps) {
-  const {
-    data: { user },
-  } = await getUser();
-  if (!user) return null;
-
+async function DashboardMonthView({ month, balances, summary: summaryPromise, comparison, trend, breakdown }: DashboardMonthViewProps) {
+  const locale = await getServerLocale();
   const [y, monthNum] = month.split('-').map(Number);
   const [accountBalances, categories, summary] = await Promise.all([
-    getAccountBalances(), listCategoriesForSelect(), getMonthSummary(month),
+    balances, listCategoriesForSelect(), summaryPromise,
   ]);
   const accounts = accountBalances.filter((account) => !account.is_archived);
 
@@ -212,7 +223,7 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
         <div className="border-2 border-border bg-card p-6 text-card-foreground shadow-brutal">
           <div className="flex items-center justify-between border-b-2 border-border pb-3">
             <h2 className="font-heading text-xs font-bold uppercase tracking-wider">
-              {m.dashboard_stat_balance()}
+              {m.dashboard_stat_balance({}, { locale })}
             </h2>
             <div className="inline-flex size-9 items-center justify-center border-2 border-border bg-secondary">
               <Wallet className="size-4" />
@@ -222,9 +233,9 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
             <>
               <p className="mt-4 font-heading text-4xl font-bold">—</p>
               <p className="mt-2 text-xs text-muted-foreground">
-                {m.dashboard_no_accounts()}{' '}
-                <Link href={buildLocalizedHref("/accounts", getLocale())} className="font-bold text-foreground underline decoration-2 underline-offset-2">
-                  {m.dashboard_create_account_link()}
+                {m.dashboard_no_accounts({}, { locale })}{' '}
+                <Link href={buildLocalizedHref("/accounts", locale)} className="font-bold text-foreground underline decoration-2 underline-offset-2">
+                  {m.dashboard_create_account_link({}, { locale })}
                 </Link>
               </p>
             </>
@@ -232,14 +243,14 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
             <div className="mt-4 space-y-1">
               {Object.entries(totalByCurrency).map(([code, total]) => (
                 <p key={code} className="font-heading text-3xl font-bold">
-                  {formatCurrency(total, code)}
+                  {formatCurrency(total, code, locale)}
                 </p>
               ))}
               <p className="pt-1 font-heading text-2xl font-bold text-foreground">
-                ≈ {formatCurrency(totalVnd, 'VND')}
+                ≈ {formatCurrency(totalVnd, 'VND', locale)}
               </p>
               <p className="pt-2 text-xs font-medium text-muted-foreground">
-                {m.dashboard_active_accounts({ count: accounts?.length ?? 0 })}
+                {m.dashboard_active_accounts({ count: accounts?.length ?? 0 }, { locale })}
               </p>
             </div>
           )}
@@ -249,7 +260,7 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
         <div className="border-2 border-border bg-card p-6 text-card-foreground shadow-brutal">
           <div className="flex items-center justify-between border-b-2 border-border pb-3">
             <h2 className="font-heading text-xs font-bold uppercase tracking-wider">
-              {m.dashboard_stat_categories()}
+              {m.dashboard_stat_categories({}, { locale })}
             </h2>
             <div className="inline-flex size-9 items-center justify-center border-2 border-border bg-accent text-accent-foreground">
               <Tag className="size-4" />
@@ -259,9 +270,9 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
             <>
               <p className="mt-4 font-heading text-4xl font-bold">—</p>
               <p className="mt-2 text-xs text-muted-foreground">
-                {m.categories_empty_title()}{' '}
-                <Link href={buildLocalizedHref("/categories", getLocale())} className="font-bold text-foreground underline decoration-2 underline-offset-2">
-                  {m.dashboard_create_account_link()}
+                {m.categories_empty_title({}, { locale })}{' '}
+                <Link href={buildLocalizedHref("/categories", locale)} className="font-bold text-foreground underline decoration-2 underline-offset-2">
+                  {m.dashboard_create_account_link({}, { locale })}
                 </Link>
               </p>
             </>
@@ -269,9 +280,9 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
             <>
               <p className="mt-4 font-heading text-4xl font-bold">{categories?.length}</p>
               <p className="mt-2 text-xs font-medium text-muted-foreground">
-                <span className="font-bold text-expense">{m.dashboard_stat_categories_expense({ count: expenseCount })}</span>
+                <span className="font-bold text-expense">{m.dashboard_stat_categories_expense({ count: expenseCount }, { locale })}</span>
                 {' · '}
-                <span className="font-bold text-income">{m.dashboard_stat_categories_income({ count: incomeCount })}</span>
+                <span className="font-bold text-income">{m.dashboard_stat_categories_income({ count: incomeCount }, { locale })}</span>
               </p>
             </>
           )}
@@ -281,7 +292,7 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
         <div className="border-2 border-border bg-card p-6 text-card-foreground shadow-brutal">
           <div className="flex items-center justify-between border-b-2 border-border pb-3">
             <h2 className="font-heading text-xs font-bold uppercase tracking-wider">
-              {m.dashboard_stat_monthly({ month: formatMonthLabel(month) })}
+              {m.dashboard_stat_monthly({ month: formatMonthLabel(month, locale) }, { locale })}
             </h2>
             <div className="inline-flex size-9 items-center justify-center border-2 border-border bg-secondary">
               <TrendingUp className="size-4" />
@@ -291,9 +302,9 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
             <>
               <p className="mt-4 font-heading text-4xl font-bold">—</p>
               <p className="mt-2 text-xs text-muted-foreground">
-                {m.dashboard_no_txns()}{' '}
-                <Link href={buildLocalizedHref("/transactions", getLocale())} className="font-bold text-foreground underline decoration-2 underline-offset-2">
-                  {m.dashboard_record_txn_link()}
+                {m.dashboard_no_txns({}, { locale })}{' '}
+                <Link href={buildLocalizedHref("/transactions", locale)} className="font-bold text-foreground underline decoration-2 underline-offset-2">
+                  {m.dashboard_record_txn_link({}, { locale })}
                 </Link>
               </p>
             </>
@@ -305,16 +316,16 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
                     className={`font-heading text-2xl font-bold ${s.net >= 0 ? 'text-income' : 'text-expense'}`}
                   >
                     {s.net >= 0 ? '+' : '−'}
-                    {formatCurrency(Math.abs(s.net), code)}
+                    {formatCurrency(Math.abs(s.net), code, locale)}
                   </p>
                   <div className="flex items-center gap-3 text-xs">
                     <span className="inline-flex items-center gap-1 font-medium text-income">
                       <TrendingUp className="size-3" />
-                      {formatCurrency(s.income, code)}
+                      {formatCurrency(s.income, code, locale)}
                     </span>
                     <span className="inline-flex items-center gap-1 font-medium text-expense">
                       <TrendingDown className="size-3" />
-                      {formatCurrency(s.expense, code)}
+                      {formatCurrency(s.expense, code, locale)}
                     </span>
                   </div>
                 </div>
@@ -324,11 +335,11 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
                   className={`pt-1 font-heading text-xl font-bold ${monthNetVnd >= 0 ? 'text-income' : 'text-expense'}`}
                 >
                   ≈ {monthNetVnd >= 0 ? '+' : '−'}
-                  {formatCurrency(Math.abs(monthNetVnd), 'VND')}
+                  {formatCurrency(Math.abs(monthNetVnd), 'VND', locale)}
                 </p>
               )}
               <p className="pt-2 text-xs font-medium text-muted-foreground">
-                {m.dashboard_txn_count_month({ count: txnCount })}
+                {m.dashboard_txn_count_month({ count: txnCount }, { locale })}
               </p>
             </div>
           )}
@@ -336,7 +347,7 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
       </div>
 
       <Suspense fallback={<SkeletonCard rows={3} />}>
-        <MonthInsights month={month} />
+        <MonthInsights month={month} data={comparison} />
       </Suspense>
 
       {/* Charts grid — stream với skeleton fallback */}
@@ -350,7 +361,7 @@ async function DashboardMonthView({ month }: DashboardMonthViewProps) {
           </div>
         }
       >
-        <DashboardCharts month={month} y={y} m={monthNum} />
+        <DashboardCharts y={y} m={monthNum} trend={trend} breakdown={breakdown} balances={balances} />
       </Suspense>
     </>
   );

@@ -1,3 +1,4 @@
+import { getServerLocale } from '@/lib/i18n/server-locale';
 // AccountTxSection: bảng giao dịch cho account detail.
 // - Group theo ngày (occurred_at)
 // - Mỗi row: icon category (hoặc transfer), tên category, note (nếu có), số tiền
@@ -6,7 +7,6 @@
 // - Load more: Link với ?before=YYYY-MM-DD của row cuối (cursor pagination,
 //   tận dụng listTransactions có sẵn).
 import Link from 'next/link';
-import { useMemo } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -24,12 +24,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { getIcon } from '@/features/categories/icon-catalog';
 import { formatCurrency, getNumberLocale } from '@/lib/format';
+import { isReportableTransaction } from '@/features/transactions/operations';
 import * as m from '@/paraglide/messages';
 
 type Row = {
   id: string;
   occurred_at: string;
   type: 'income' | 'expense' | 'transfer';
+  operation_role: 'movement' | 'fee' | null;
+  operation_kind: 'transfer' | 'withdrawal' | null;
   amount: number;
   note: string | null;
   category: { id: string; name: string; icon_name: string; color: string; type: 'income' | 'expense' } | null;
@@ -43,14 +46,15 @@ interface AccountTxSectionProps {
   hasMore: boolean;
 }
 
-export function AccountTxSection({
+export async function AccountTxSection({
   transactions,
   currencyCode,
   nextBefore,
   hasMore,
 }: AccountTxSectionProps) {
+  const locale = await getServerLocale();
   // Group by occurred_at (YYYY-MM-DD), giữ thứ tự desc theo ngày.
-  const groups = useMemo(() => {
+  const groups = (() => {
     const map = new Map<string, Row[]>();
     for (const t of transactions) {
       const key = t.occurred_at.slice(0, 10);
@@ -59,9 +63,9 @@ export function AccountTxSection({
       else map.set(key, [t]);
     }
     return Array.from(map.entries()).sort(([a], [b]) => (a < b ? 1 : -1));
-  }, [transactions]);
+  })();
 
-  const dateFmt = new Intl.DateTimeFormat(getNumberLocale(), {
+  const dateFmt = new Intl.DateTimeFormat(getNumberLocale(locale), {
     weekday: 'short',
     day: '2-digit',
     month: '2-digit',
@@ -74,7 +78,7 @@ export function AccountTxSection({
         <div className="mx-auto mb-3 inline-flex size-12 items-center justify-center border-2 border-border bg-secondary">
           <Receipt className="size-6 text-muted-foreground" />
         </div>
-        <p className="text-sm text-muted-foreground">{m.account_detail_no_transactions()}</p>
+        <p className="text-sm text-muted-foreground">{m.account_detail_no_transactions({}, { locale })}</p>
       </div>
     );
   }
@@ -92,27 +96,25 @@ export function AccountTxSection({
           <Table>
             <TableBody>
               {rows.map((t) => {
-                const CatIcon = t.category ? getIcon(t.category.icon_name) : null;
+                const internal = !isReportableTransaction(t);
+                const CatIcon = !internal && t.category ? getIcon(t.category.icon_name) : null;
                 const color =
-                  t.type === 'income'
+                  internal ? '#64748b' : t.type === 'income'
                     ? '#7fb069'
                     : t.type === 'expense'
                       ? '#ff4d4d'
                       : '#64748b';
-                // Label: transfer (legacy) → "Chuyển tiền"; income/expense → category name.
-                // Transfer mới không tạo type='transfer' nữa — chỉ là 2 row
-                // income+expense bình thường.
-                const rowLabel =
-                  t.category?.name ??
-                  (t.type === 'transfer' ? m.transactions_type_transfer() : m.recurring_type_income());
+                const rowLabel = internal
+                  ? t.operation_kind === 'withdrawal' ? m.transactions_operation_withdrawal({}, { locale }) : m.transactions_type_transfer({}, { locale })
+                  : t.category?.name ?? (t.type === 'expense' ? m.transactions_type_expense({}, { locale }) : m.transactions_type_income({}, { locale }));
                 return (
                   <TableRow key={t.id}>
                     <TableCell className="w-12">
                       <div
                         className="flex size-9 items-center justify-center border-2 border-border text-white"
-                        style={{ backgroundColor: t.category?.color ?? color }}
+                        style={{ backgroundColor: !internal && t.category?.color || color }}
                       >
-                        {CatIcon ? (
+                        {internal ? <ArrowLeftRight className="size-4" /> : CatIcon ? (
                           <CatIcon className="size-4" />
                         ) : t.type === 'income' ? (
                           <ArrowDownLeft className="size-4" />
@@ -143,7 +145,7 @@ export function AccountTxSection({
                       >
                         {t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '⇄'}
                         {' '}
-                        {formatCurrency(t.amount, currencyCode)}
+                        {formatCurrency(t.amount, currencyCode, locale)}
                       </span>
                     </TableCell>
                   </TableRow>
@@ -161,14 +163,14 @@ export function AccountTxSection({
             render={
               <Link
                 href={`?before=${nextBefore}`}
-                aria-label={m.account_detail_load_more_aria()}
+                aria-label={m.account_detail_load_more_aria({}, { locale })}
                 className="inline-flex items-center gap-1.5"
                 scroll={false}
               />
             }
           >
             <ChevronDown className="size-4" />
-            {m.account_detail_load_more_label()}
+            {m.account_detail_load_more_label({}, { locale })}
           </Button>
         </div>
       ) : null}

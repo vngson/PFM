@@ -259,7 +259,10 @@ export async function listTransactions(
   else if (filters.category_id) q = q.eq('category_id', filters.category_id);
   if (filters.scope === 'actual') q = q.or(REPORTABLE_FILTER).neq('type', 'transfer');
   if (filters.scope === 'internal') q = q.eq('operation_role', 'movement');
-  if (filters.type) q = q.eq('type', filters.type);
+  if (filters.type === 'transfer') {
+    // Current transfers/withdrawals are debit-credit movements; keep legacy transfers too.
+    q = q.or('type.eq.transfer,operation_role.eq.movement');
+  } else if (filters.type) q = q.eq('type', filters.type);
   if (filters.before) q = q.lt('occurred_at', filters.before);
   if (filters.q && filters.q.trim()) {
     // ilike trên note; % là wildcard, %q% chứa q. Supabase không escape %/_ → dùng raw.

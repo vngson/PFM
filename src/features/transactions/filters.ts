@@ -6,6 +6,10 @@ const dateSchema = z.iso.date();
 const uuidSchema = z.uuid();
 const scopeSchema = z.enum(['actual', 'internal']);
 
+export function parseTransactionType(value: string | undefined) {
+  return z.enum(['income', 'expense', 'transfer']).safeParse(value).data;
+}
+
 function amount(value: string | undefined) {
   if (!value || !/^\d+(\.\d{1,2})?$/.test(value)) return undefined;
   const number = Number(value);

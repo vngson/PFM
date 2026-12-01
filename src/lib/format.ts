@@ -17,13 +17,13 @@ function toBcp47(locale: string): string {
 }
 
 /** Locale hiện tại dạng BCP-47 cho Intl.NumberFormat / Intl.DateTimeFormat. */
-export function getNumberLocale(): string {
-  return toBcp47(getLocale());
+export function getNumberLocale(locale = getLocale()): string {
+  return toBcp47(locale);
 }
 
 /** Format tiền tệ theo locale hiện tại. */
-export function formatCurrency(amount: number, code: string): string {
-  return new Intl.NumberFormat(getNumberLocale(), {
+export function formatCurrency(amount: number, code: string, locale = getLocale()): string {
+  return new Intl.NumberFormat(getNumberLocale(locale), {
     style: 'currency',
     currency: code,
     maximumFractionDigits: 0,
@@ -52,12 +52,12 @@ export function formatCurrencyCompact(amount: number, code: string): string {
  * Format nhãn tháng ngắn cho picker/header: vi → "Tháng 9/2026", en → "Sep 2026".
  * `month` dạng YYYY-MM. Dùng được cả server (RSC) và client.
  */
-export function formatMonthLabel(month: string): string {
+export function formatMonthLabel(month: string, locale = getLocale()): string {
   const [yStr, mStr] = month.split('-');
   const y = Number(yStr);
   const mNum = Number(mStr);
   if (!y || !mNum) return month;
-  if (getLocale() === 'vi') {
+  if (locale === 'vi') {
     return `Tháng ${mNum}/${y}`;
   }
   return new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' }).format(
