@@ -34,7 +34,7 @@ export function GenerateAllButton({ dueCount, action }: GenerateAllButtonProps) 
             : m.recurring_list_generate_btn()
         }
         aria-label={m.recurring_list_generate_btn()}
-        className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 border-2 border-border bg-accent px-3 font-heading text-[11px] font-bold uppercase tracking-wider shadow-brutal-sm transition-all hover:bg-accent/80 hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px] motion-safe:active:translate-x-[1px] motion-safe:active:translate-y-[1px] motion-safe:active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent disabled:hover:shadow-brutal-sm disabled:hover:translate-x-0 disabled:hover:translate-y-0 md:h-10 md:w-auto md:px-4 md:text-xs"
+        className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-accent px-3 font-heading text-[11px] font-bold shadow-brutal-sm transition-all hover:bg-accent/80 hover:shadow-brutal motion-safe:active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent disabled:hover:shadow-brutal-sm md:h-10 md:w-auto md:px-4 md:text-xs"
       >
         <Zap className="size-4" />
         <span className="truncate">

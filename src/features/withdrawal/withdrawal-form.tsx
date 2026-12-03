@@ -21,10 +21,12 @@
 // - Nếu nguồn = ngân hàng → 3 tx; nếu khác → 5 tx. Hint hiển thị số tx tương ứng.
 // - Khi chọn category, ô phí auto-fill từ category.withdrawal_fee.
 // - Date mặc định hôm nay, cho chỉnh qua DatePicker.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Banknote, Pencil } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -93,7 +95,7 @@ export function WithdrawalForm({
   );
 
   const [open, setOpen] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFormErrorFocus(state?.fieldErrors);
 
   // Bỏ cash wallet khỏi danh sách nguồn — cash wallet là destination, không cho rút từ cash.
   const sourceOptions = useMemo(
@@ -194,7 +196,7 @@ export function WithdrawalForm({
       const t = setTimeout(() => el.classList.remove('animate-brutal-shake'), 450);
       return () => clearTimeout(t);
     }
-  }, [state]);
+  }, [formRef, state]);
 
   const fieldError = (key: string): string | undefined =>
     state?.fieldErrors?.[key]?.[0];
@@ -220,13 +222,13 @@ export function WithdrawalForm({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger render={triggerButton as React.ReactElement} />
-      <DialogContent className="overflow-y-auto sm:max-h-[90vh] sm:max-w-md">
+      <DialogContent className="overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{m.withdrawal_form_title()}</DialogTitle>
           <DialogDescription>{m.withdrawal_form_desc()}</DialogDescription>
         </DialogHeader>
 
-        <form ref={formRef} action={formAction}>
+        <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)}>
           <div className="space-y-4">
             {state?.error ? (
               <Alert variant="destructive">
@@ -261,7 +263,7 @@ export function WithdrawalForm({
                           <span className="inline-flex items-center gap-2">
                             <span
                               className="inline-flex size-4 shrink-0 items-center justify-center border border-border text-white"
-                              style={{ backgroundColor: acc.color ?? '#64748b' }}
+                              style={{ backgroundColor: acc.color ?? 'var(--primary-foreground)' }}
                             >
                               <Icon className="size-3" />
                             </span>
@@ -274,7 +276,7 @@ export function WithdrawalForm({
                 </SelectContent>
               </Select>
               {fieldError('source_account_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('source_account_id')}
                 </p>
               ) : null}
@@ -316,7 +318,7 @@ export function WithdrawalForm({
                           <span className="inline-flex items-center gap-2">
                             <span
                               className="inline-flex size-4 shrink-0 items-center justify-center border border-border text-white"
-                              style={{ backgroundColor: bank.color ?? '#64748b' }}
+                              style={{ backgroundColor: bank.color ?? 'var(--primary-foreground)' }}
                             >
                               <Icon className="size-3" />
                             </span>
@@ -332,7 +334,7 @@ export function WithdrawalForm({
                 {m.withdrawal_bank_hint()}
               </p>
               {fieldError('withdrawal_bank_account_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('withdrawal_bank_account_id')}
                 </p>
               ) : null}
@@ -383,7 +385,7 @@ export function WithdrawalForm({
                 </SelectContent>
               </Select>
               {fieldError('category_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('category_id')}
                 </p>
               ) : null}
@@ -404,7 +406,7 @@ export function WithdrawalForm({
                   required
                 />
                 {fieldError('amount') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('amount')}
                   </p>
                 ) : null}
@@ -425,7 +427,7 @@ export function WithdrawalForm({
                   {m.withdrawal_fee_hint()}
                 </p>
                 {fieldError('fee') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('fee')}
                   </p>
                 ) : null}
@@ -442,7 +444,7 @@ export function WithdrawalForm({
                 aria-invalid={Boolean(fieldError('occurred_at'))}
               />
               {fieldError('occurred_at') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('occurred_at')}
                 </p>
               ) : null}
@@ -457,25 +459,25 @@ export function WithdrawalForm({
                 maxLength={200}
               />
               {fieldError('note') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('note')}
                 </p>
               ) : null}
             </div>
 
             {/* Tổng preview (read-only) */}
-            <div className="border-2 border-border bg-secondary/30 p-3">
-              <div className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="rounded-xl border border-border bg-secondary/30 p-3">
+              <div className="font-heading text-xs font-semibold text-muted-foreground">
                 {m.withdrawal_total_label()}
               </div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono text-2xl font-bold">{formatAmount(total)}</span>
-                <span className="font-body text-sm text-muted-foreground">
+              <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                <span className="min-w-0 [overflow-wrap:anywhere] font-mono text-2xl font-bold">{formatAmount(total)}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere] font-body text-sm text-muted-foreground">
                   {m.withdrawal_total_breakdown({ amount: formatAmount(amountNum), fee: formatAmount(feeNum) })}
                 </span>
               </div>
               <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="inline-block size-2 rounded-full bg-[#f5d547]"></span>
+                <span className="inline-block size-2 rounded-full bg-primary"></span>
                 {m.withdrawal_cash_wallet_auto()}
               </div>
             </div>

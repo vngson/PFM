@@ -18,13 +18,13 @@ export default async function PublicLayout({
   const homeHref = buildLocalizedHref('/', locale);
   return (
     <div className="flex min-h-dvh flex-1 flex-col">
-      <header className="border-b-4 border-border bg-card shadow-brutal">
-        <div className="mx-auto flex max-w-6xl flex-nowrap items-center justify-between gap-3 whitespace-nowrap px-6 py-3">
+      <header className="border-b border-border bg-card">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 whitespace-nowrap px-4 py-3 sm:px-6">
           <BrandLogo />
           <div className="flex items-center gap-2">
             <Link
               href={homeHref}
-              className="border-2 border-border bg-secondary px-3 py-1.5 text-xs font-bold uppercase tracking-wider shadow-brutal-sm transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded-md border border-border bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {m.public_back_home()}
             </Link>
@@ -36,7 +36,7 @@ export default async function PublicLayout({
       <main id="main-content" className="flex-1">
         {children}
       </main>
-      <footer className="border-t-4 border-border bg-card py-3">
+      <footer className="border-t border-border bg-card py-3">
         <nav
           aria-label="Legal"
           className="mx-auto flex max-w-6xl items-center justify-center gap-4 px-6 text-xs text-muted-foreground"

@@ -36,11 +36,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
           "--border-radius": "var(--radius)",
         } as React.CSSProperties
       }
-      // 5s — slightly longer than sonner default 4s. Neo-brutal users benefit
-      // from extra reading time for bordered, uppercase-heavy titles.
+      // Keep notifications visible long enough to read.
       duration={5000}
-      // Hookable classNames. CSS in globals.css targets these to apply
-      // neo-brutal style (border-2, shadow-brutal-sm, uppercase, no radius).
+      // Theme-aware notification styles live in globals.css.
       toastOptions={{
         classNames: {
           toast: "cn-toast",

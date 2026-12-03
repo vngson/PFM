@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { CategoryForm } from './category-form';
 import { CategoryList } from './category-list';
 import { ExportButton } from '@/features/export/export-button';
-import { exportCategoriesCSV } from '@/features/export/actions';
+import { exportCategories } from '@/features/export/actions';
 import type { Category } from '@/types/database';
 import type { CategoryWithUsage } from './actions';
 import * as m from '@/paraglide/messages';
@@ -45,7 +45,7 @@ export function CategoryPageSections({ categories, header }: CategoryPageSection
       {/* Header: server page render title + subtitle. Mobile: full-width bình
           thường (không sticky). Desktop: sticky top-0 để scroll trong table
           vẫn thấy title + actions. */}
-      <div className="md:sticky md:top-0 md:z-20 md:-mx-6 md:border-b-2 md:border-border md:bg-background md:px-6 md:py-4">
+      <div className="md:sticky md:top-0 md:z-20 md:-mx-6 md:border-b md:border-border md:bg-background md:px-6 md:py-4">
         <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3">
           <div className="min-w-0 flex-1">{header}</div>
           {/* Mobile: full-width primary CTA ngay sau header (44pt+ touch target).
@@ -59,7 +59,7 @@ export function CategoryPageSections({ categories, header }: CategoryPageSection
           </Button>
           {/* Desktop-only Export — desktop có nhiều screen space, mobile hide. */}
           <div className="hidden md:block">
-            <ExportButton action={exportCategoriesCSV} />
+            <ExportButton action={exportCategories} />
           </div>
         </div>
       </div>

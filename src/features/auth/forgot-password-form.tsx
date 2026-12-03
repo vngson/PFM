@@ -11,6 +11,8 @@
 // requestState/otpState + email đã gửi. Điều này tránh setState-in-effect.
 
 import { useActionState } from 'react';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
 import { useSearchParams } from 'next/navigation';
 import {
   requestPasswordResetAction,
@@ -69,6 +71,9 @@ export function ForgotPasswordForm() {
     updatePasswordAction,
     null as PasswordState,
   );
+  const requestRef = useFormErrorFocus(requestState?.fieldErrors);
+  const otpRef = useFormErrorFocus(otpState?.fieldErrors);
+  const passwordRef = useFormErrorFocus(passwordState?.fieldErrors);
 
   // Derive current step + email từ action states (không cần effect).
   // - Email step khi chưa có codeSent
@@ -92,7 +97,7 @@ export function ForgotPasswordForm() {
           <CardTitle>{m.auth_forgot_title()}</CardTitle>
           <CardDescription>{m.auth_forgot_subtitle()}</CardDescription>
         </CardHeader>
-        <form action={requestFormAction}>
+        <form ref={requestRef} action={requestFormAction} onSubmit={(event) => submitPreservingValues(event, requestFormAction)}>
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
@@ -101,17 +106,18 @@ export function ForgotPasswordForm() {
                 name="email"
                 type="email"
                 autoComplete="email"
+                defaultValue={email}
                 aria-invalid={!!fieldError(requestState, 'email')}
                 required
               />
               {fieldError(requestState, 'email') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError(requestState, 'email')}
                 </p>
               ) : null}
             </div>
             {requestState?.error ? (
-              <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+              <p className="font-heading text-xs font-semibold text-destructive">
                 ⚠ {requestState.error}
               </p>
             ) : null}
@@ -134,7 +140,7 @@ export function ForgotPasswordForm() {
           <CardTitle>{m.auth_forgot_title()}</CardTitle>
           <CardDescription>{m.auth_forgot_otp_hint()}</CardDescription>
         </CardHeader>
-        <form action={otpFormAction}>
+        <form ref={otpRef} action={otpFormAction} onSubmit={(event) => submitPreservingValues(event, otpFormAction)}>
           <input type="hidden" name="email" value={email} />
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -154,13 +160,13 @@ export function ForgotPasswordForm() {
                 autoFocus
               />
               {fieldError(otpState, 'token') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError(otpState, 'token')}
                 </p>
               ) : null}
             </div>
             {otpState?.error ? (
-              <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+              <p className="font-heading text-xs font-semibold text-destructive">
                 ⚠ {otpState.error}
               </p>
             ) : null}
@@ -182,7 +188,7 @@ export function ForgotPasswordForm() {
         <CardTitle>{m.auth_forgot_title()}</CardTitle>
         <CardDescription>{m.auth_forgot_password_hint()}</CardDescription>
       </CardHeader>
-      <form action={passwordFormAction}>
+      <form ref={passwordRef} action={passwordFormAction} onSubmit={(event) => submitPreservingValues(event, passwordFormAction)}>
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="password">{m.auth_forgot_new_password_label()}</Label>
@@ -196,7 +202,7 @@ export function ForgotPasswordForm() {
               autoFocus
             />
             {fieldError(passwordState, 'password') ? (
-              <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+              <p className="font-heading text-xs font-semibold text-destructive">
                 ⚠ {fieldError(passwordState, 'password')}
               </p>
             ) : null}
@@ -214,13 +220,13 @@ export function ForgotPasswordForm() {
               required
             />
             {fieldError(passwordState, 'confirmPassword') ? (
-              <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+              <p className="font-heading text-xs font-semibold text-destructive">
                 ⚠ {fieldError(passwordState, 'confirmPassword')}
               </p>
             ) : null}
           </div>
           {passwordState?.error ? (
-            <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+            <p className="font-heading text-xs font-semibold text-destructive">
               ⚠ {passwordState.error}
             </p>
           ) : null}

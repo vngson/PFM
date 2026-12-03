@@ -2,15 +2,15 @@
 
 > Version 1.0 — Effective 2026-08-04
 
-This Privacy Policy explains how Personal Finance Manager (PFM) collects, uses, stores and protects your personal data in compliance with Vietnamese Decree 13/2023/ND-CP on Personal Data Protection (PDPD).
+This Privacy Policy explains how Perlora collects, uses, stores and protects your personal data in compliance with Vietnamese Decree 13/2023/ND-CP on Personal Data Protection (PDPD).
 
 ## 1. Data Controller
 
-The data controller is the individual/office operating PFM. Contact via the email published on the homepage.
+The data controller is the individual/office operating Perlora. Contact via the email published on the homepage.
 
 ## 2. Data We Collect
 
-PFM processes the following **personal data** categories:
+Perlora processes the following **personal data** categories:
 
 - **Identity data**: username, email address
 - **Financial data** (sensitive personal data under Article 2 Clause 5 PDPD):

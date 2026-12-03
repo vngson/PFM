@@ -36,13 +36,14 @@ export default async function SettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6">
+    // Keep focused controls above the mobile navigation and floating buttons.
+    <div className="mx-auto max-w-4xl space-y-6 p-6 max-lg:[&_:is(input,button)]:scroll-mb-[min(14rem,calc(var(--form-viewport-height,100dvh)-4rem))]">
       <div className="flex items-center gap-3">
-        <div className="inline-flex size-10 items-center justify-center border-2 border-border bg-card shadow-brutal-sm">
+        <div className="inline-flex size-10 items-center justify-center rounded-lg border border-border bg-card shadow-brutal-sm">
           <SettingsIcon className="size-5" />
         </div>
         <div>
-          <h1 className="font-heading text-2xl font-bold uppercase tracking-tight">
+          <h1 className="font-heading text-2xl font-bold tracking-tight">
             {m.settings_title()}
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -124,7 +125,7 @@ export default async function SettingsPage() {
       <Separator />
 
       <p className="text-center text-xs text-muted-foreground">
-        PFM · v0.1 · {new Date().getFullYear()}
+        Perlora · v0.1 · {new Date().getFullYear()}
       </p>
     </div>
   );

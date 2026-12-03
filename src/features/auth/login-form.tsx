@@ -3,10 +3,13 @@
 // Form login — dùng form action thuần với useActionState.
 // Validation chạy hoàn toàn trong Server Action (loginAction).
 // Không cần react-hook-form ở client: pattern chuẩn của React 19 + Next.js 16.
-import { useActionState, useEffect, useRef } from 'react';
+import { useActionState, useEffect } from 'react';
 import Link from 'next/link';
 
+import { BrandLogo } from '@/components/branding/brand-logo';
 import { Button } from '@/components/ui/button';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -27,13 +30,13 @@ const initialState: ActionState = null;
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFormErrorFocus(state?.fieldErrors);
 
   // Helper lấy field error từ state.fieldErrors
   const fieldError = (key: string): string | undefined =>
     state?.fieldErrors?.[key]?.[0];
 
-  // Neo-brutalism micro-motion: shake form khi có error từ server
+  // Shake form để báo lỗi xác thực từ server.
   useEffect(() => {
     if (state?.error && formRef.current) {
       formRef.current.classList.remove('animate-brutal-shake');
@@ -41,21 +44,20 @@ export function LoginForm() {
       void formRef.current.offsetWidth;
       formRef.current.classList.add('animate-brutal-shake');
     }
-  }, [state?.error]);
+  }, [formRef, state?.error]);
 
   return (
     <Card className="w-full">
       <CardHeader className="text-center">
-        <div className="mx-auto mb-2 inline-flex border-2 border-border bg-secondary px-3 py-1 shadow-brutal-sm">
-          <span className="font-heading text-xs font-bold uppercase tracking-wider">
-            MONEY 📊
-          </span>
-        </div>
+        <BrandLogo
+          href={buildLocalizedHref('/login', getLocale())}
+          className="mx-auto mb-4 [&_img]:size-14 [&>span]:text-3xl"
+        />
         <CardTitle className="text-3xl">{m.auth_login_title()}</CardTitle>
         <CardDescription>{m.auth_login_subtitle()}</CardDescription>
       </CardHeader>
 
-      <form ref={formRef} action={formAction} noValidate>
+      <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)} noValidate>
         <CardContent className="space-y-4">
           {state?.error ? (
             <Alert variant="destructive">
@@ -75,7 +77,7 @@ export function LoginForm() {
               required
             />
             {fieldError('email') ? (
-              <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+              <p className="font-heading text-xs font-semibold text-destructive">
                 ⚠ {fieldError('email')}
               </p>
             ) : null}
@@ -92,7 +94,7 @@ export function LoginForm() {
               required
             />
             {fieldError('password') ? (
-              <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+              <p className="font-heading text-xs font-semibold text-destructive">
                 ⚠ {fieldError('password')}
               </p>
             ) : null}
@@ -110,7 +112,7 @@ export function LoginForm() {
           <div className="flex w-full flex-col items-center gap-2 text-center text-sm text-muted-foreground sm:flex-row sm:justify-between sm:gap-4 sm:text-left">
             <Link
               href={buildLocalizedHref("/forgot-password", getLocale())}
-              className="font-medium text-foreground underline decoration-2 underline-offset-4 transition-colors hover:text-primary"
+              className="font-medium text-foreground underline decoration-2 underline-offset-4 transition-colors hover:text-accent-foreground"
             >
               {m.auth_login_forgot_link()}
             </Link>
@@ -118,7 +120,7 @@ export function LoginForm() {
               {m.auth_login_no_account()}{' '}
               <Link
                 href={buildLocalizedHref("/signup", getLocale())}
-                className="font-bold text-foreground underline decoration-2 underline-offset-4 transition-colors hover:text-primary"
+                className="font-bold text-foreground underline decoration-2 underline-offset-4 transition-colors hover:text-accent-foreground"
               >
                 {m.auth_login_signup_link()}
               </Link>

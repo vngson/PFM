@@ -74,8 +74,8 @@ export async function AccountTxSection({
 
   if (transactions.length === 0) {
     return (
-      <div className="border-2 border-dashed border-border bg-muted/40 p-8 text-center">
-        <div className="mx-auto mb-3 inline-flex size-12 items-center justify-center border-2 border-border bg-secondary">
+      <div className="rounded-xl border border-dashed border-border bg-muted/40 p-8 text-center">
+        <div className="mx-auto mb-3 inline-flex size-12 items-center justify-center rounded-lg border border-border bg-secondary">
           <Receipt className="size-6 text-muted-foreground" />
         </div>
         <p className="text-sm text-muted-foreground">{m.account_detail_no_transactions({}, { locale })}</p>
@@ -86,24 +86,24 @@ export async function AccountTxSection({
   return (
     <div className="space-y-4">
       {groups.map(([day, rows]) => (
-        <div key={day} className="border-2 border-border bg-card">
-          <div className="flex items-center justify-between border-b-2 border-border bg-secondary px-4 py-2">
-            <span className="font-heading text-xs font-bold uppercase tracking-wider">
+        <div key={day} className="overflow-hidden rounded-xl border border-border bg-card [&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0">
+          <div className="flex items-center justify-between border-b border-border bg-secondary px-4 py-2">
+            <span className="font-heading text-xs font-semibold">
               {dateFmt.format(new Date(day))}
             </span>
             <span className="font-mono text-xs text-muted-foreground">{rows.length}</span>
           </div>
-          <Table>
+          <Table className="table-fixed">
             <TableBody>
               {rows.map((t) => {
                 const internal = !isReportableTransaction(t);
                 const CatIcon = !internal && t.category ? getIcon(t.category.icon_name) : null;
                 const color =
-                  internal ? '#64748b' : t.type === 'income'
-                    ? '#7fb069'
+                  internal ? 'var(--primary-foreground)' : t.type === 'income'
+                    ? 'var(--income)'
                     : t.type === 'expense'
-                      ? '#ff4d4d'
-                      : '#64748b';
+                      ? 'var(--expense)'
+                      : 'var(--primary-foreground)';
                 const rowLabel = internal
                   ? t.operation_kind === 'withdrawal' ? m.transactions_operation_withdrawal({}, { locale }) : m.transactions_type_transfer({}, { locale })
                   : t.category?.name ?? (t.type === 'expense' ? m.transactions_type_expense({}, { locale }) : m.transactions_type_income({}, { locale }));
@@ -111,7 +111,7 @@ export async function AccountTxSection({
                   <TableRow key={t.id}>
                     <TableCell className="w-12">
                       <div
-                        className="flex size-9 items-center justify-center border-2 border-border text-white"
+                        className="flex size-9 items-center justify-center rounded-lg border border-border text-white"
                         style={{ backgroundColor: !internal && t.category?.color || color }}
                       >
                         {internal ? <ArrowLeftRight className="size-4" /> : CatIcon ? (
@@ -125,15 +125,15 @@ export async function AccountTxSection({
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <div className="font-heading text-sm font-bold uppercase tracking-wide">
+                    <TableCell className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">
+                      <div className="font-heading text-sm font-bold">
                         {rowLabel}
                       </div>
                       {t.note ? (
                         <div className="mt-0.5 truncate text-xs text-muted-foreground">{t.note}</div>
                       ) : null}
                     </TableCell>
-                    <TableCell className="text-right font-heading text-base font-bold">
+                    <TableCell className="w-[40%] whitespace-normal text-right [overflow-wrap:anywhere] font-heading text-base font-bold">
                       <span
                         className={
                           t.type === 'income'

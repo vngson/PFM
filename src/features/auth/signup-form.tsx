@@ -5,10 +5,13 @@
 // → Supabase gửi mã 8 ký tự về email → redirect /verify-otp?email=...
 //
 // Step 2 form nằm ở features/auth/verify-otp-form.tsx.
-import { useActionState, useEffect, useRef } from 'react';
+import { useActionState, useEffect } from 'react';
 import Link from 'next/link';
 
+import { BrandLogo } from '@/components/branding/brand-logo';
 import { Button } from '@/components/ui/button';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -29,33 +32,32 @@ const initialState: ActionState = null;
 
 export function SignupForm() {
   const [state, formAction, pending] = useActionState(requestOtpAction, initialState);
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFormErrorFocus(state?.fieldErrors);
 
   const fieldError = (key: string): string | undefined =>
     state?.fieldErrors?.[key]?.[0];
 
-  // Neo-brutalism: shake form khi có error
+  // Shake form để báo lỗi xác thực.
   useEffect(() => {
     if (state?.error && formRef.current) {
       formRef.current.classList.remove('animate-brutal-shake');
       void formRef.current.offsetWidth;
       formRef.current.classList.add('animate-brutal-shake');
     }
-  }, [state?.error]);
+  }, [formRef, state?.error]);
 
   return (
     <Card className="w-full">
       <CardHeader className="text-center">
-        <div className="mx-auto mb-2 inline-flex border-2 border-border bg-secondary px-3 py-1 shadow-brutal-sm">
-          <span className="font-heading text-xs font-bold uppercase tracking-wider">
-            MONEY 📊
-          </span>
-        </div>
+        <BrandLogo
+          href={buildLocalizedHref('/login', getLocale())}
+          className="mx-auto mb-4 [&_img]:size-14 [&>span]:text-3xl"
+        />
         <CardTitle className="text-3xl">{m.auth_signup_title()}</CardTitle>
         <CardDescription>{m.auth_signup_subtitle()}</CardDescription>
       </CardHeader>
 
-      <form ref={formRef} action={formAction} noValidate>
+      <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)} noValidate>
         <CardContent className="space-y-4">
           {state?.error ? (
             <Alert variant="destructive">
@@ -75,7 +77,7 @@ export function SignupForm() {
               required
             />
             {fieldError('email') ? (
-              <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+              <p className="font-heading text-xs font-semibold text-destructive">
                 ⚠ {fieldError('email')}
               </p>
             ) : null}
@@ -93,7 +95,7 @@ export function SignupForm() {
               required
             />
             {fieldError('password') ? (
-              <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+              <p className="font-heading text-xs font-semibold text-destructive">
                 ⚠ {fieldError('password')}
               </p>
             ) : null}
@@ -111,7 +113,7 @@ export function SignupForm() {
               required
               aria-required="true"
               aria-invalid={!!fieldError('consent')}
-              className="mt-1 size-4 shrink-0 border-2 border-border accent-primary"
+              className="mt-1 size-4 shrink-0 rounded-lg border border-border accent-primary"
             />
             <label
               htmlFor="consent"
@@ -122,7 +124,7 @@ export function SignupForm() {
                 href={buildLocalizedHref('/privacy', getLocale())}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-bold text-foreground underline decoration-2 underline-offset-4 hover:text-primary"
+                className="font-bold text-foreground underline decoration-2 underline-offset-4 hover:text-accent-foreground"
               >
                 {m.auth_consent_privacy()}
               </Link>
@@ -131,14 +133,14 @@ export function SignupForm() {
                 href={buildLocalizedHref('/terms', getLocale())}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-bold text-foreground underline decoration-2 underline-offset-4 hover:text-primary"
+                className="font-bold text-foreground underline decoration-2 underline-offset-4 hover:text-accent-foreground"
               >
                 {m.auth_consent_terms()}
               </Link>
             </label>
           </div>
           {fieldError('consent') ? (
-            <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+            <p className="font-heading text-xs font-semibold text-destructive">
               ⚠ {fieldError('consent')}
             </p>
           ) : null}
@@ -152,7 +154,7 @@ export function SignupForm() {
             {m.auth_signup_have_account()}{' '}
             <Link
               href={buildLocalizedHref('/login', getLocale())}
-              className="font-bold text-foreground underline decoration-2 underline-offset-4 transition-colors hover:text-primary"
+              className="font-bold text-foreground underline decoration-2 underline-offset-4 transition-colors hover:text-accent-foreground"
             >
               {m.auth_signup_login_link()}
             </Link>

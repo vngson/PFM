@@ -2,7 +2,7 @@
 
 // FilterChipRow: chip pill để filter theo type giao dịch.
 // URL-driven filters distinguish actual income/expenses from internal movements.
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ListFilter } from 'lucide-react';
 
@@ -30,11 +30,10 @@ interface FilterChipRowProps {
 
 export function FilterChipRow({ currentType }: FilterChipRowProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
 
   const setType = (value: Transaction['type'] | null) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(window.location.search);
     if (value === null) {
       params.delete('type');
     } else {
@@ -69,8 +68,8 @@ export function FilterChipRow({ currentType }: FilterChipRowProps) {
             aria-pressed={active}
             className={
               active
-                ? 'inline-flex items-center gap-1.5 border-2 border-border bg-secondary px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-secondary-foreground shadow-brutal-sm transition-all'
-                : 'inline-flex items-center gap-1.5 border-2 border-border bg-background px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-foreground shadow-brutal-sm transition-all hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-brutal disabled:opacity-50'
+                ? 'inline-flex items-center gap-1.5 rounded-lg border border-border bg-secondary px-3 py-1.5 font-heading text-xs font-semibold text-secondary-foreground shadow-brutal-sm transition-all'
+                : 'inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 font-heading text-xs font-semibold text-foreground shadow-brutal-sm transition-all hover:shadow-brutal disabled:opacity-50'
             }
           >
             <Icon className="size-3.5" />

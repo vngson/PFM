@@ -8,8 +8,7 @@ interface BrandLogoProps {
   className?: string;
 }
 
-// Brand mark + chữ "PFM" — dùng ở nav header, auth pages, footer.
-// Neo-brutalism: chữ đậm uppercase, mark có border đen + offset shadow.
+// Perlora mark + wordmark — dùng chung ở header và auth pages.
 // Default href qua buildLocalizedHref để theo locale hiện tại.
 export function BrandLogo({ href, className }: BrandLogoProps) {
   // Re-eval mỗi render → đồng bộ với locale hiện tại (SSR + client URL strategy).
@@ -18,27 +17,21 @@ export function BrandLogo({ href, className }: BrandLogoProps) {
     <Link
       href={resolvedHref}
       className={cn(
-        'group inline-flex items-center gap-2.5 transition-transform hover:-rotate-1',
+        'inline-flex shrink-0 items-center gap-2.5 rounded-md whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring',
         className,
       )}
-      aria-label="PFM"
+      aria-label="Perlora"
     >
-      <span className="relative inline-flex">
-        <span className="absolute top-1 left-1 inline-flex size-8 items-center justify-center bg-foreground" aria-hidden="true" />
-        <Image
-          src="/logo-mark.svg"
-          alt=""
-          width={32}
-          height={32}
-          className="relative inline-block border-2 border-border bg-secondary"
-          priority
-        />
-      </span>
-      {/* Mobile <sm: chỉ "PFM" (gọn ~50px) để vừa 344px viewport.
-          ≥sm: thêm "MONEY" subtitle bên cạnh — branding đầy đủ ở desktop. */}
-      <span className="inline-flex items-baseline gap-0 font-heading text-lg font-bold uppercase tracking-wider leading-none">
-        <span className="text-primary">PFM</span>
-        <span className="ml-2 hidden text-xs text-muted-foreground sm:inline">MONEY</span>
+      <Image
+        src="/perlora-logo.png"
+        alt=""
+        width={56}
+        height={56}
+        className="inline-block size-10 rounded-lg bg-[#fffdfa] p-0.5 ring-1 ring-border"
+        priority
+      />
+      <span className="font-serif text-xl font-bold leading-none tracking-tight text-foreground sm:text-2xl">
+        Perlora
       </span>
     </Link>
   );

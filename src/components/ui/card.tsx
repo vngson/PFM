@@ -2,7 +2,6 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-// Neo-brutalism card: border-2 đen, shadow cứng, không radius.
 function Card({
   className,
   size = "default",
@@ -13,7 +12,7 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex flex-col gap-4 overflow-hidden border-2 border-border bg-card p-6 text-card-foreground shadow-brutal-sm data-[size=sm]:gap-2 data-[size=sm]:p-3",
+        "group/card flex flex-col gap-4 overflow-hidden rounded-xl border border-border bg-card p-6 text-card-foreground data-[size=sm]:gap-2 data-[size=sm]:p-3",
         className
       )}
       {...props}
@@ -39,7 +38,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-title"
       className={cn(
-        "font-heading text-base leading-tight font-bold uppercase tracking-wide group-data-[size=sm]/card:text-sm",
+        "font-heading text-base leading-tight font-semibold group-data-[size=sm]/card:text-sm",
         className
       )}
       {...props}
@@ -81,7 +80,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-footer"
       className={cn(
-        "flex items-center border-t-2 border-border bg-muted/40 px-0 pt-4",
+        "flex items-center border-t border-border bg-muted/40 px-0 pt-4",
         className
       )}
       {...props}

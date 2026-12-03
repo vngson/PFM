@@ -51,7 +51,7 @@ export function ViewTabs({
       <div
         role="tablist"
         aria-label={m.view_tab_list() + ' / ' + m.view_tab_calendar()}
-        className="flex w-full border-2 border-border bg-card shadow-brutal-sm md:inline-flex md:w-auto"
+        className="flex w-full overflow-clip rounded-lg border border-border bg-card shadow-brutal-sm md:inline-flex md:w-auto"
       >
         {TABS.map((tab, idx) => {
           const Icon = tab.icon;
@@ -68,8 +68,8 @@ export function ViewTabs({
               onClick={() => switchTo(tab.key)}
               disabled={pending}
               className={cn(
-                'inline-flex h-11 flex-1 items-center justify-center gap-1.5 px-3 font-heading text-xs font-bold uppercase tracking-wider transition-all disabled:cursor-progress disabled:opacity-70 md:h-10 md:flex-none md:gap-2 md:px-4',
-                idx > 0 && 'border-l-2 border-border',
+                'inline-flex h-11 flex-1 items-center justify-center gap-1.5 px-3 font-heading text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-progress disabled:opacity-70 md:h-10 md:flex-none md:gap-2 md:px-4',
+                idx > 0 && 'border-l border-border',
                 isActive
                   ? 'bg-secondary text-secondary-foreground'
                   : 'bg-card hover:bg-secondary/40',

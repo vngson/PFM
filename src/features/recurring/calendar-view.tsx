@@ -135,7 +135,7 @@ export function RecurringCalendar({ rules, initialMonth }: RecurringCalendarProp
   return (
     <div className="space-y-4">
       {/* Header: month nav + totals */}
-      <div className="grid grid-cols-1 items-center gap-3 border-2 border-border bg-card p-4 shadow-brutal-sm md:grid-cols-[1fr_auto_1fr]">
+      <div className="grid grid-cols-1 items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-brutal-sm md:grid-cols-[1fr_auto_1fr]">
         <div className="flex items-center gap-1">
           <Button
             variant="outline"
@@ -149,7 +149,7 @@ export function RecurringCalendar({ rules, initialMonth }: RecurringCalendarProp
             variant="outline"
             size="sm"
             onClick={goToday}
-            className="font-heading text-xs uppercase tracking-wider"
+            className="font-heading text-xs"
           >
             {m.dashboard_today()}
           </Button>
@@ -163,7 +163,7 @@ export function RecurringCalendar({ rules, initialMonth }: RecurringCalendarProp
           </Button>
         </div>
 
-        <h2 className="flex min-w-0 items-center gap-2 font-heading text-lg font-bold uppercase tracking-wider" aria-live="polite">
+        <h2 className="flex min-w-0 items-center gap-2 font-heading text-lg font-bold" aria-live="polite">
           <span className="min-w-0 truncate md:min-w-56 md:text-center">{monthLabel}</span>
         </h2>
 
@@ -183,7 +183,7 @@ export function RecurringCalendar({ rules, initialMonth }: RecurringCalendarProp
         {weekdayLabels.map((d) => (
           <div
             key={d}
-            className="border-2 border-border bg-muted px-2 py-1 text-center font-heading text-xs font-bold uppercase tracking-wider"
+            className="rounded-xl border border-border bg-muted px-2 py-1 text-center font-heading text-xs font-semibold"
           >
             {d}
           </div>
@@ -205,7 +205,7 @@ export function RecurringCalendar({ rules, initialMonth }: RecurringCalendarProp
             <div
               key={cell.date}
               className={cn(
-                'flex h-32 min-w-0 flex-col gap-1 overflow-hidden border-2 border-border p-1 text-xs sm:p-1.5',
+                'flex h-32 min-w-0 flex-col gap-1 overflow-hidden rounded-xl border border-border p-1 text-xs sm:p-1.5',
                 cell.inMonth ? 'bg-card' : 'bg-muted/40',
                 isToday && 'ring-2 ring-secondary ring-offset-1',
                 !cell.inMonth && 'opacity-50',
@@ -214,7 +214,7 @@ export function RecurringCalendar({ rules, initialMonth }: RecurringCalendarProp
               <div className="flex items-center justify-between">
                 <span
                   className={cn(
-                    'inline-flex size-5 items-center justify-center font-mono text-xs font-bold',
+                    'inline-flex size-5 items-center justify-center font-mono text-xs font-semibold',
                     isToday
                       ? 'bg-secondary text-secondary-foreground'
                       : 'text-muted-foreground',
@@ -236,7 +236,7 @@ export function RecurringCalendar({ rules, initialMonth }: RecurringCalendarProp
                     <div
                       key={occ.rule.id + occ.date}
                       className={cn(
-                        'flex items-center gap-1 border-2 border-border px-1 py-0.5 text-[10px] font-bold leading-none',
+                        'flex items-center gap-1 rounded-xl border border-border px-1 py-0.5 text-[10px] font-bold leading-none',
                         isExp
                           ? 'bg-expense/10 text-expense'
                           : 'bg-income/10 text-income',
@@ -247,7 +247,7 @@ export function RecurringCalendar({ rules, initialMonth }: RecurringCalendarProp
                       {Icon ? (
                         <span
                           className="inline-flex size-3 shrink-0 items-center justify-center text-white"
-                          style={{ backgroundColor: occ.rule.category?.color ?? '#64748b' }}
+                          style={{ backgroundColor: occ.rule.category?.color ?? 'var(--primary-foreground)' }}
                         >
                           <Icon className="size-2" />
                         </span>

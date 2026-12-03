@@ -45,16 +45,16 @@ export function UserAvatar({ email }: UserAvatarProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="group inline-flex size-10 items-center justify-center border-2 border-border bg-card shadow-brutal-sm transition-all hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-brutal outline-none"
+        className="group inline-flex size-10 items-center justify-center overflow-hidden rounded-full border border-border bg-card transition-colors hover:border-ring outline-none"
         aria-label={m.user_avatar_menu_aria()}
       >
-        <span className="inline-flex size-full items-center justify-center border-0 bg-secondary font-heading text-sm font-bold uppercase">
+        <span className="inline-flex size-full items-center justify-center border-0 bg-accent font-heading text-sm font-semibold text-accent-foreground">
           {initials(email)}
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="font-mono text-xs font-medium normal-case tracking-normal">
+          <DropdownMenuLabel className="text-xs font-medium normal-case tracking-normal">
             {email}
           </DropdownMenuLabel>
         </DropdownMenuGroup>

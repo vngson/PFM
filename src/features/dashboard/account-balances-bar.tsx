@@ -41,13 +41,13 @@ export function AccountBalances({ data }: AccountBalancesProps) {
       {Object.entries(totalByCurrency).map(([code, total]) => (
         <div
           key={code}
-          className="flex items-baseline justify-between border-2 border-border bg-secondary px-3 py-2"
+          className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-xl border border-border bg-secondary px-3 py-2"
         >
-          <span className="font-heading text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          <span className="font-heading text-[10px] font-bold text-muted-foreground">
             {m.chart_balance_total({ code })}
           </span>
           <span
-            className={`font-heading text-base font-bold ${
+            className={`min-w-0 break-all font-heading text-base font-bold ${
               total >= 0 ? 'text-foreground' : 'text-expense'
             }`}
           >
@@ -63,11 +63,11 @@ export function AccountBalances({ data }: AccountBalancesProps) {
           const negative = acc.current_balance < 0;
           return (
             <li key={acc.id} className="space-y-1">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex min-w-0 items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
                   <span
-                    className="inline-flex size-5 shrink-0 items-center justify-center border border-border text-white"
-                    style={{ backgroundColor: acc.color ?? '#64748b' }}
+                    className="inline-flex size-5 shrink-0 items-center justify-center rounded-md border border-border text-white"
+                    style={{ backgroundColor: acc.color ?? 'var(--foreground)' }}
                     aria-hidden="true"
                   >
                     <Icon className="size-3" />
@@ -75,14 +75,14 @@ export function AccountBalances({ data }: AccountBalancesProps) {
                   <span className="truncate font-medium">
                     {acc.name}
                     {acc.is_archived ? (
-                      <span className="ml-1 text-[10px] uppercase text-muted-foreground">
+                      <span className="ml-1 text-[10px] text-muted-foreground">
                         {m.common_archived_suffix()}
                       </span>
                     ) : null}
                   </span>
                 </div>
                 <span
-                  className={`font-mono text-xs font-bold tabular-nums ${
+                  className={`max-w-full break-all font-mono text-xs font-semibold tabular-nums ${
                     negative ? 'text-expense' : 'text-foreground'
                   }`}
                 >
@@ -90,7 +90,7 @@ export function AccountBalances({ data }: AccountBalancesProps) {
                 </span>
               </div>
               <div
-                className="h-2 w-full border-2 border-border bg-muted"
+                className="h-2 w-full overflow-hidden rounded-xl border border-border bg-muted"
                 role="progressbar"
                 aria-valuenow={widthPct}
                 aria-valuemin={0}

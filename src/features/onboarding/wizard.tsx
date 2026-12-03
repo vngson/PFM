@@ -88,21 +88,21 @@ export function OnboardingWizard({ accounts, categories }: OnboardingWizardProps
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
     >
-      <div className="relative w-full max-w-md border-2 border-border bg-card p-6 shadow-brutal-lg">
+      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-brutal-lg">
         {/* Close button */}
         <button
           type="button"
           aria-label={m.onboarding_close_aria()}
           onClick={dismiss}
-          className="absolute right-3 top-3 inline-flex size-8 items-center justify-center border-2 border-border bg-background text-foreground transition-colors hover:bg-destructive hover:text-white"
+          className="absolute right-3 top-3 inline-flex size-8 items-center justify-center rounded-lg border border-border bg-background text-foreground transition-colors hover:bg-destructive hover:text-destructive-foreground"
         >
           <X className="size-4" />
         </button>
 
         {/* Step indicator */}
-        <div className="mb-4 flex items-center gap-1.5">
+        <div className="mb-4 flex items-center gap-1.5 pr-10">
           {[1, 2, 3].map((s) => (
             <div
               key={s}
@@ -115,12 +115,12 @@ export function OnboardingWizard({ accounts, categories }: OnboardingWizardProps
 
         {step === 1 ? (
           <div className="space-y-4">
-            <div className="inline-flex size-12 items-center justify-center border-2 border-border bg-secondary shadow-brutal-sm">
+            <div className="inline-flex size-12 items-center justify-center rounded-lg border border-border bg-secondary shadow-brutal-sm">
               <PartyPopper className="size-6" />
             </div>
             <h2
               id="onboarding-title"
-              className="font-heading text-2xl font-bold uppercase"
+              className="font-heading text-2xl font-bold"
             >
               {m.onboarding_step1_title()}
             </h2>
@@ -135,16 +135,16 @@ export function OnboardingWizard({ accounts, categories }: OnboardingWizardProps
 
         {step === 2 ? (
           <div className="space-y-4">
-            <div className="inline-flex size-12 items-center justify-center border-2 border-border bg-secondary shadow-brutal-sm">
+            <div className="inline-flex size-12 items-center justify-center rounded-lg border border-border bg-secondary shadow-brutal-sm">
               <Wallet className="size-6" />
             </div>
-            <h2 className="font-heading text-2xl font-bold uppercase">
+            <h2 id="onboarding-title" className="font-heading text-2xl font-bold">
               {m.onboarding_step2_title()}
             </h2>
             <p className="text-sm text-muted-foreground">
               {m.onboarding_step2_body()}
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 type="button"
                 variant="outline"
@@ -156,7 +156,7 @@ export function OnboardingWizard({ accounts, categories }: OnboardingWizardProps
               <Link
                 href={buildLocalizedHref("/accounts", getLocale())}
                 onClick={dismiss}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 border-2 border-border bg-primary px-4 font-heading text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-brutal-sm transition-all hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-primary px-4 font-heading text-xs font-semibold text-primary-foreground shadow-brutal-sm transition-all hover:shadow-brutal"
               >
                 {m.onboarding_step2_cta()} <ArrowRight className="size-4" />
               </Link>
@@ -166,16 +166,16 @@ export function OnboardingWizard({ accounts, categories }: OnboardingWizardProps
 
         {step === 3 ? (
           <div className="space-y-4">
-            <div className="inline-flex size-12 items-center justify-center border-2 border-border bg-secondary shadow-brutal-sm">
+            <div className="inline-flex size-12 items-center justify-center rounded-lg border border-border bg-secondary shadow-brutal-sm">
               <Tag className="size-6" />
             </div>
-            <h2 className="font-heading text-2xl font-bold uppercase">
+            <h2 id="onboarding-title" className="font-heading text-2xl font-bold">
               {m.onboarding_step3_title()}
             </h2>
             <p className="text-sm text-muted-foreground">
               {m.onboarding_step3_body()}
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 type="button"
                 variant="outline"
@@ -187,7 +187,7 @@ export function OnboardingWizard({ accounts, categories }: OnboardingWizardProps
               <Link
                 href={buildLocalizedHref("/categories", getLocale())}
                 onClick={dismiss}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 border-2 border-border bg-primary px-4 font-heading text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-brutal-sm transition-all hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-primary px-4 font-heading text-xs font-semibold text-primary-foreground shadow-brutal-sm transition-all hover:shadow-brutal"
               >
                 {m.onboarding_step3_cta()} <ArrowRight className="size-4" />
               </Link>

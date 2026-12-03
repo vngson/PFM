@@ -14,7 +14,7 @@ export function MarkdownRenderer({ content, className }: Props) {
   const html = marked.parse(content, { async: false }) as string;
   return (
     <article
-      className={cn('prose prose-stone max-w-none', className)}
+      className={cn('prose max-w-none prose-headings:font-semibold prose-headings:text-foreground prose-p:text-foreground prose-li:text-foreground prose-a:text-foreground prose-strong:text-foreground dark:prose-invert', className)}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

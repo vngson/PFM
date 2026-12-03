@@ -4,7 +4,6 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-// Neo-brutalism table: border-2 đen trên container + header nền vàng in đậm uppercase.
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     // Bỏ overflow-x-auto: scroll ngang cản trở CSS `position: sticky` bên trong
@@ -13,7 +12,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     // sự quá rộng, caller chọn variant overflow thay vì implicit.
     <div
       data-slot="table-container"
-      className="relative w-full border-2 border-border bg-card shadow-brutal-sm"
+      className="relative w-full overflow-clip rounded-xl border border-border bg-card"
     >
       <table
         data-slot="table"
@@ -28,7 +27,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b-2 [&_tr]:border-border", className)}
+      className={cn("[&_tr]:border-b [&_tr]:border-border [&_th:first-child]:rounded-tl-xl [&_th:last-child]:rounded-tr-xl", className)}
       {...props}
     />
   )
@@ -49,7 +48,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
     <tfoot
       data-slot="table-footer"
       className={cn(
-        "border-t-2 border-border bg-muted/40 font-medium [&>tr]:last:border-b-0",
+        "border-t border-border bg-muted/40 font-medium [&>tr]:last:border-b-0",
         className
       )}
       {...props}
@@ -62,7 +61,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b-2 border-border transition-colors hover:bg-secondary/20 has-aria-expanded:bg-secondary/20 data-[state=selected]:bg-secondary",
+        "border-b border-border transition-colors hover:bg-secondary/20 has-aria-expanded:bg-secondary/20 data-[state=selected]:bg-secondary",
         className
       )}
       {...props}
@@ -75,7 +74,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-11 px-3 text-left align-middle font-heading text-xs font-bold uppercase tracking-wider text-foreground whitespace-nowrap bg-secondary/40 [&:has([role=checkbox])]:pr-0",
+        "h-11 px-3 text-left align-middle font-heading text-xs font-semibold text-foreground whitespace-nowrap bg-muted/60 [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}

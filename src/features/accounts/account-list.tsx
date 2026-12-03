@@ -3,7 +3,7 @@
 // AccountList: client component cho phép edit/archive/delete ngay trong row.
 // Click row → navigate sang /accounts/[id] để xem chi tiết + lịch sử giao dịch.
 // Actions (Sửa / Lưu trữ / Xoá) gọi stopPropagation để không trigger navigation.
-// Neo-brutalism: icon box vuông + bordered table + uppercase small labels.
+// Responsive account list với số dư dễ đọc.
 import { useState, useTransition } from 'react';
 import { Archive, MoreVertical, Trash2, Pencil, Wallet } from 'lucide-react';
 import Link from 'next/link';
@@ -90,11 +90,11 @@ export function AccountList({ accounts }: AccountListProps) {
 
   if (accounts.length === 0) {
     return (
-      <div className="border-2 border-dashed border-border p-10 text-center">
-        <div className="mx-auto mb-3 inline-flex size-14 items-center justify-center border-2 border-border bg-secondary">
+      <div className="rounded-xl border border-dashed border-border p-10 text-center">
+        <div className="mx-auto mb-3 inline-flex size-14 items-center justify-center rounded-lg border border-border bg-secondary">
           <Wallet className="size-6" />
         </div>
-        <p className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
+        <p className="font-heading text-xs font-semibold text-muted-foreground">
           {m.accounts_empty_title()}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -110,7 +110,7 @@ export function AccountList({ accounts }: AccountListProps) {
           - 2-row column layout: row 1 = identity (icon + name + badge), row 2 = balance
           - Balance tách riêng hẳn dòng dưới → không đè name, name không bị truncate vì balance
           - ⋮ absolute top-right, không chiếm layout, ≥44px tap area
-          - Neo-brutalism: border-2 + shadow + uppercase heading + tabular-nums balance */}
+          - Số dư dùng tabular-nums để các hàng thẳng cột */}
       <div className="space-y-2 lg:hidden">
         {accounts.map((acc) => {
           const Icon = getIcon(acc.icon_name);
@@ -150,16 +150,16 @@ export function AccountList({ accounts }: AccountListProps) {
                   pr-12 chừa chỗ cho ⋮ absolute ở góc trên phải. */}
               <Link
                 href={buildLocalizedHref(`/accounts/${acc.id}`, getLocale())}
-                className="grid grid-cols-[auto_1fr] items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div
-                  className="flex size-12 shrink-0 items-center justify-center border-2 border-border text-white"
-                  style={{ backgroundColor: acc.color ?? '#64748b' }}
+                  className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border text-white"
+                  style={{ backgroundColor: acc.color ?? 'var(--primary-foreground)' }}
                 >
                   <Icon className="size-6" />
                 </div>
                 <div className="min-w-0">
-                  <span className="block truncate font-heading font-bold uppercase tracking-wide">
+                  <span className="block truncate font-heading font-bold">
                     {acc.name}
                   </span>
                   <Badge variant="secondary" className="mt-1">
@@ -167,7 +167,7 @@ export function AccountList({ accounts }: AccountListProps) {
                   </Badge>
                 </div>
                 {/* Balance — col 2, row-span 2, right-aligned, vertical center */}
-                <span className="col-start-2 row-span-2 self-center justify-self-end text-right font-heading text-base font-bold leading-tight tabular-nums">
+                <span className="col-span-2 min-w-0 max-w-full [overflow-wrap:anywhere] self-center justify-self-end text-right font-heading text-base font-bold leading-tight tabular-nums">
                   {formatCurrency(acc.current_balance, acc.currency_code)}
                 </span>
               </Link>
@@ -180,13 +180,13 @@ export function AccountList({ accounts }: AccountListProps) {
       {/* Desktop table view (≥lg 1024px) — tablet 768-1023 dùng card view
           để tránh table columns tràn ngang viewport (overflow scroll bar). */}
       <div className="hidden lg:block">
-        <Table>
+        <Table className="table-fixed">
           <TableHeader>
             <TableRow>
               <TableHead>{m.accounts_table_name()}</TableHead>
-              <TableHead>{m.accounts_table_type()}</TableHead>
-              <TableHead className="text-right">{m.accounts_table_balance()}</TableHead>
-              <TableHead className="w-44 text-right"></TableHead>
+              <TableHead className="w-36">{m.accounts_table_type()}</TableHead>
+              <TableHead className="w-56 text-right">{m.accounts_table_balance()}</TableHead>
+              <TableHead className="w-72 text-right"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -200,12 +200,12 @@ export function AccountList({ accounts }: AccountListProps) {
                       className="flex items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <div
-                        className="flex size-10 shrink-0 items-center justify-center border-2 border-border text-white"
-                        style={{ backgroundColor: acc.color ?? '#64748b' }}
+                        className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-white"
+                        style={{ backgroundColor: acc.color ?? 'var(--primary-foreground)' }}
                       >
                         <Icon className="size-5" />
                       </div>
-                      <span className="font-heading font-bold uppercase tracking-wide group-hover:underline">
+                      <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere] font-heading font-bold group-hover:underline">
                         {acc.name}
                       </span>
                     </Link>
@@ -219,7 +219,7 @@ export function AccountList({ accounts }: AccountListProps) {
                       <Badge variant="secondary">{TYPE_LABELS[acc.type]()}</Badge>
                     </Link>
                   </TableCell>
-                  <TableCell className="text-right font-heading text-base font-bold">
+                  <TableCell className="whitespace-normal text-right [overflow-wrap:anywhere] font-heading text-base font-bold">
                     <Link
                       href={buildLocalizedHref(`/accounts/${acc.id}`, getLocale())}
                       className="block focus-visible:ring-2 focus-visible:ring-ring"

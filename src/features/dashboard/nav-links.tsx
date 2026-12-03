@@ -1,7 +1,7 @@
 'use client';
 
 // NavLinks: dùng usePathname để highlight link hiện tại.
-// Neo-brutalism: hard border + shadow cho active state.
+// Active state dùng nền vàng nhạt để giữ điều hướng dễ nhận biết.
 // Chỉ giữ 4 nav chính. Nav phụ (Danh mục, Định kỳ, Cài đặt) chuyển vào user dropdown.
 // Labels lấy từ Paraglide messages.
 // href buildLocalizedHref chèn /en prefix khi cần.
@@ -46,7 +46,7 @@ export function NavLinks() {
             href={isSoon ? '#' : localizedHref}
             aria-disabled={isSoon}
             className={cn(
-              'inline-flex shrink-0 items-center gap-1.5 border-2 border-border px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider transition-all motion-safe:hover:-translate-x-[2px] motion-safe:hover:-translate-y-[2px] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none motion-safe:active:transition-none',
+              'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 font-heading text-xs font-semibold transition-all active:shadow-none motion-safe:active:transition-none',
               active
                 ? 'bg-secondary text-secondary-foreground shadow-brutal-sm'
                 : 'bg-background text-foreground shadow-brutal-sm hover:bg-secondary/40',
@@ -56,7 +56,7 @@ export function NavLinks() {
             <NavLinkIcon icon={Icon} className="size-4" />
             <span>{link.label()}</span>
             {isSoon ? (
-              <span className="ml-0.5 text-[10px] uppercase tracking-wide opacity-70">
+              <span className="ml-0.5 text-[10px] opacity-70">
                 {m.nav_soon_badge()}
               </span>
             ) : null}

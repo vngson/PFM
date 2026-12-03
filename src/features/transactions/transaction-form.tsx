@@ -8,6 +8,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Pencil } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -31,7 +33,6 @@ import {
 
 import { getIcon } from '@/features/categories/icon-catalog';
 import { useDialogFormState } from '@/lib/hooks/use-dialog-form-state';
-import { trackFormViewport } from '@/lib/form-viewport';
 import { browserPreferenceStorage, readEntryPreferences, saveEntryPreferences, type EntryTemplate } from './entry-preferences';
 import { useTransactionPreferenceUser } from './preference-scope';
 import { formatCurrency } from '@/lib/format';
@@ -109,7 +110,7 @@ export function TransactionForm({
     if (!isControlled) setOpenState(next);
     onOpenChange?.(next);
   };
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFormErrorFocus(state?.fieldErrors);
   const [type, setType] = useState<Transaction['type']>(transaction?.type ?? 'expense');
   const [accountId, setAccountId] = useState<string>(
     transaction?.account_id ?? (accounts.some((account) => account.id === preferences.accountId) ? preferences.accountId! : accounts[0]?.id ?? ''),
@@ -137,7 +138,7 @@ export function TransactionForm({
     el.classList.add('animate-brutal-shake');
     const t = setTimeout(() => el.classList.remove('animate-brutal-shake'), 450);
     return () => clearTimeout(t);
-  }, [pending, state]);
+  }, [formRef, pending, state]);
 
   // Auto-close dialog + toast khi submit thành công
   useEffect(() => {
@@ -217,8 +218,7 @@ export function TransactionForm({
         <DialogTrigger render={triggerButton as React.ReactElement} />
       ) : null}
       <DialogContent
-        ref={trackFormViewport}
-        className="overflow-x-hidden overflow-y-auto max-sm:top-[calc(var(--form-viewport-top,0px)+1rem)] max-sm:left-4 max-sm:right-4 max-sm:w-auto max-sm:max-w-none max-sm:max-h-[calc(var(--form-viewport-height,100dvh)-2rem)] max-sm:translate-x-0 max-sm:translate-y-0 sm:max-h-[90vh] sm:max-w-lg"
+        className="overflow-x-hidden overflow-y-auto max-sm:top-[calc(var(--form-viewport-top,0px)+1rem)] max-sm:left-4 max-sm:right-4 max-sm:w-auto max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 sm:max-w-lg"
       >
         <DialogHeader>
           <DialogTitle>
@@ -230,6 +230,7 @@ export function TransactionForm({
         </DialogHeader>
 
         <form ref={formRef} action={formAction} onSubmit={(event) => {
+          submitPreservingValues(event, formAction);
           if (isEdit) return;
           const values = new FormData(event.currentTarget);
           submitted.current = {
@@ -240,7 +241,7 @@ export function TransactionForm({
         }}>
           <div className="space-y-4">
             {!isEdit && (presets.length > 0 || recent.length > 0) && (
-              <div className="space-y-3 border-b-2 border-border pb-4">
+              <div className="space-y-3 border-b border-border pb-4">
                 <p className="text-sm font-bold">{m.transactions_quick_templates()}</p>
                 <div className="flex flex-wrap gap-2">
                   {presets.map((preset) => <Button key={preset.icon} type="button" variant="outline" size="sm" disabled={pending} onClick={() => {
@@ -285,7 +286,7 @@ export function TransactionForm({
                 </SelectContent>
               </Select>
               {fieldError('type') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('type')}
                 </p>
               ) : null}
@@ -316,7 +317,7 @@ export function TransactionForm({
                           <span className="inline-flex items-center gap-2">
                             <span
                               className="inline-flex size-4 shrink-0 items-center justify-center border border-border"
-                              style={{ backgroundColor: acc.color ?? '#64748b' }}
+                              style={{ backgroundColor: acc.color ?? 'var(--primary-foreground)' }}
                             >
                               <Icon className="size-3 text-white" />
                             </span>
@@ -329,7 +330,7 @@ export function TransactionForm({
                 </SelectContent>
               </Select>
               {fieldError('account_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('account_id')}
                 </p>
               ) : null}
@@ -376,7 +377,7 @@ export function TransactionForm({
                   </SelectContent>
                 </Select>
                 {fieldError('category_id') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('category_id')}
                   </p>
                 ) : null}
@@ -399,7 +400,7 @@ export function TransactionForm({
                   required
                 />
                 {fieldError('amount') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('amount')}
                   </p>
                 ) : null}
@@ -414,7 +415,7 @@ export function TransactionForm({
                   aria-invalid={Boolean(fieldError('occurred_at'))}
                 />
                 {fieldError('occurred_at') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('occurred_at')}
                   </p>
                 ) : null}
@@ -432,7 +433,7 @@ export function TransactionForm({
                 maxLength={200}
               />
               {fieldError('note') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('note')}
                 </p>
               ) : null}

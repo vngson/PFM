@@ -2,11 +2,11 @@
 
 > Version 1.0 — Effective 2026-08-04
 
-By registering a Personal Finance Manager (PFM) account, you agree to the terms below.
+By registering a Perlora account, you agree to the terms below.
 
 ## 1. Service Description
 
-PFM is a personal finance management app that lets you:
+Perlora is a personal finance management app that lets you:
 
 - Record income and expenses by account and category
 - Set recurring budgets
@@ -19,7 +19,7 @@ PFM is a personal finance management app that lets you:
 - You must be **at least 16 years old** to register
 - One person may create **only one account**
 - You are responsible for the security of your password and login devices
-- PFM must not be used for money laundering, terrorist financing, or any violation of Vietnamese law
+- Perlora must not be used for money laundering, terrorist financing, or any violation of Vietnamese law
 
 ## 3. Your Account
 
@@ -29,7 +29,7 @@ PFM is a personal finance management app that lets you:
 
 ## 4. Limitation of Liability
 
-- PFM is provided **"as-is"**
+- Perlora is provided **"as-is"**
 - We are not responsible for financial decisions you make based on app data
 - We do not guarantee uninterrupted 100% service availability
 

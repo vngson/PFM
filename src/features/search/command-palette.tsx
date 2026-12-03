@@ -4,7 +4,7 @@
 // Tìm song song 3 loại: transactions + accounts + categories.
 // Debounced 200ms trước khi gọi server.
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Search,
@@ -58,20 +58,26 @@ export function CommandPalette({
   const [openState, setOpenState] = useState(false);
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : openState;
-  const setOpen = (next: boolean) => {
+  const setOpen = useCallback((next: boolean) => {
     if (!isControlled) setOpenState(next);
     onOpenChange?.(next);
-  };
+  }, [isControlled, onOpenChange]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<{
+    query: string;
     transactions: SearchResult[];
     accounts: SearchResult[];
     categories: SearchResult[];
     total: number;
-  }>({ transactions: [], accounts: [], categories: [], total: 0 });
+  }>({ query: '', transactions: [], accounts: [], categories: [], total: 0 });
   const [loading, startTransition] = useTransition();
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const activeResultRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (open) activeResultRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [activeIdx, results, open]);
 
   // Global Cmd/Ctrl+K — effect subscribe window event (external system).
   useEffect(() => {
@@ -84,8 +90,7 @@ export function CommandPalette({
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enableShortcut]);
+  }, [enableShortcut, open, setOpen]);
 
   // Focus input khi mở (DOM side-effect — use case hợp lệ của effect).
   useEffect(() => {
@@ -98,7 +103,7 @@ export function CommandPalette({
   // trực tiếp trong render, React skip re-render nếu giá trị không đổi.
   if (!open && (query !== '' || activeIdx !== 0 || results.total !== 0)) {
     setQuery('');
-    setResults({ transactions: [], accounts: [], categories: [], total: 0 });
+    setResults({ query: '', transactions: [], accounts: [], categories: [], total: 0 });
     setActiveIdx(0);
   }
 
@@ -107,14 +112,20 @@ export function CommandPalette({
   // (xem `displayResults` bên dưới).
   useEffect(() => {
     if (!open || query.trim().length === 0) return;
+    let cancelled = false;
     const t = setTimeout(() => {
       startTransition(async () => {
         const r = await globalSearch(query);
-        setResults(r);
-        setActiveIdx(0);
+        if (!cancelled) {
+          setResults({ ...r, query });
+          setActiveIdx(0);
+        }
       });
     }, DEBOUNCE_MS);
-    return () => clearTimeout(t);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, [query, open, setResults, setActiveIdx, startTransition]);
 
   // Khi query rỗng, kết quả search trống — derive thay vì set state trong effect.
@@ -124,7 +135,7 @@ export function CommandPalette({
     categories: [] as SearchResult[],
     total: 0,
   };
-  const displayResults = query.trim().length === 0 ? EMPTY_RESULTS : results;
+  const displayResults = query.trim().length === 0 || results.query !== query ? EMPTY_RESULTS : results;
   const flat: SearchResult[] = [
     ...displayResults.transactions,
     ...displayResults.accounts,
@@ -155,7 +166,7 @@ export function CommandPalette({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIdx((i) => Math.min(i + 1, totalItems - 1));
+      setActiveIdx((i) => Math.max(0, Math.min(i + 1, totalItems - 1)));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActiveIdx((i) => Math.max(i - 1, 0));
@@ -180,7 +191,7 @@ export function CommandPalette({
     if (items.length === 0) return null;
     return (
       <div className="space-y-1">
-        <p className="px-2 font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
+        <p className="px-2 font-heading text-xs font-semibold text-muted-foreground">
           {label}
         </p>
         <ul className="space-y-0.5">
@@ -191,21 +202,22 @@ export function CommandPalette({
             return (
               <li key={`${item.type}-${item.id}`}>
                 <button
+                  ref={active ? activeResultRef : undefined}
                   type="button"
                   onClick={() => handleSelect(item)}
                   onMouseEnter={() => setActiveIdx(idx)}
                   className={cn(
-                    'flex w-full items-center gap-3 border-2 px-2 py-2 text-left transition-colors',
+                    'flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-2 py-2 text-left transition-colors sm:flex-nowrap',
                     active
                       ? 'border-border bg-secondary text-secondary-foreground shadow-brutal-sm'
                       : 'border-transparent bg-transparent hover:bg-muted',
                   )}
                 >
-                  <div className="inline-flex size-7 shrink-0 items-center justify-center border-2 border-border bg-card">
+                  <div className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-card">
                     <Icon className="size-3.5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-heading text-sm font-bold uppercase tracking-wide">
+                    <p className="truncate font-heading text-sm font-bold">
                       {item.title}
                     </p>
                     {item.subtitle ? (
@@ -215,7 +227,7 @@ export function CommandPalette({
                     ) : null}
                   </div>
                   {item.meta ? (
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                    <span className="w-full pl-10 font-mono text-xs text-muted-foreground [overflow-wrap:anywhere] sm:w-auto sm:shrink-0 sm:pl-0">
                       {item.meta}
                     </span>
                   ) : null}
@@ -236,14 +248,14 @@ export function CommandPalette({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         showCloseButton={false}
-        className="top-[10vh] flex max-h-[70vh] -translate-y-0 flex-col gap-0 p-0 sm:max-w-lg"
+        className="top-[calc(var(--form-viewport-top,0px)+var(--form-viewport-height,100dvh)*0.1)] flex max-h-[calc(var(--form-viewport-height,100dvh)*0.7)] -translate-y-0 flex-col gap-0 p-0 sm:max-h-[calc(var(--form-viewport-height,100dvh)*0.7)] sm:max-w-lg sm:p-0"
       >
         <DialogTitle className="sr-only">{m.search_dialog_title()}</DialogTitle>
         <DialogDescription className="sr-only">
           {m.search_dialog_subtitle()}
         </DialogDescription>
 
-        <div className="flex items-center gap-2 border-b-2 border-border px-3 py-2.5">
+        <div className="flex items-center gap-2 border-b border-border px-3 py-2.5">
           <Search className="size-4 text-muted-foreground" />
           <input
             ref={inputRef}
@@ -251,12 +263,13 @@ export function CommandPalette({
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={m.search_placeholder()}
-            className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            aria-label={m.search_dialog_title()}
+            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
           />
           {loading ? (
             <Loader2 className="size-4 animate-spin text-muted-foreground" />
           ) : (
-            <kbd className="hidden border-2 border-border bg-muted px-1.5 font-mono text-[10px] uppercase tracking-wide sm:inline-block">
+            <kbd className="hidden rounded-xl border border-border bg-muted px-1.5 font-mono text-[10px] sm:inline-block">
               Esc
             </kbd>
           )}
@@ -267,7 +280,7 @@ export function CommandPalette({
             <div className="space-y-3">
               {/* Actions — Quick Add (desktop fallback cho floating FAB đã bỏ) */}
               <div className="space-y-1">
-                <p className="px-2 font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="px-2 font-heading text-xs font-semibold text-muted-foreground">
                   {m.search_actions_title()}
                 </p>
                 <ul className="space-y-0.5">
@@ -277,16 +290,16 @@ export function CommandPalette({
                       onClick={handleOpenQuickAdd}
                       onMouseEnter={() => setActiveIdx(0)}
                       className={cn(
-                        'flex w-full items-center gap-3 border-2 px-2 py-2 text-left transition-colors',
+                        'flex w-full items-center gap-3 rounded-xl border px-2 py-2 text-left transition-colors',
                         activeIdx === 0
                           ? 'border-border bg-secondary text-secondary-foreground shadow-brutal-sm'
                           : 'border-transparent bg-transparent hover:bg-muted',
                       )}
                     >
-                      <div className="inline-flex size-7 shrink-0 items-center justify-center border-2 border-border bg-card">
+                      <div className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-card">
                         <Zap className="size-3.5" />
                       </div>
-                      <span className="truncate font-heading text-sm font-bold uppercase tracking-wide">
+                      <span className="truncate font-heading text-sm font-bold">
                         {m.quick_add_btn()}
                       </span>
                       <span className="ml-auto shrink-0 font-mono text-xs text-muted-foreground">
@@ -315,7 +328,7 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t-2 border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
           <span>
             {displayResults.total > 0
               ? m.search_total_results({ count: displayResults.total })
@@ -344,7 +357,7 @@ function EmptyState() {
   ];
   return (
     <div className="space-y-3 px-2 py-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <p className="text-xs font-medium text-muted-foreground">
         {m.search_suggestions_title()}
       </p>
       <ul className="space-y-1.5 text-sm">

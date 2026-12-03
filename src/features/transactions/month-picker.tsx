@@ -44,7 +44,7 @@ export function MonthPicker({ month, children, loading }: MonthPickerProps) {
     <div className="space-y-4">
       <div
         className={cn(
-          'inline-flex items-center gap-1 border-2 border-border bg-card shadow-brutal-sm transition-opacity',
+          'inline-flex items-center gap-1 overflow-clip rounded-lg border border-border bg-card shadow-brutal-sm transition-opacity',
           pending && 'opacity-60',
         )}
         role="group"
@@ -58,14 +58,14 @@ export function MonthPicker({ month, children, loading }: MonthPickerProps) {
           aria-label={m.transactions_month_prev_aria()}
           className={cn(
             'inline-flex size-9 items-center justify-center text-foreground transition-all',
-            'hover:bg-muted focus-visible:bg-muted focus-visible:outline-none',
+            'hover:bg-muted focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
             'disabled:pointer-events-none disabled:opacity-50',
           )}
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : <ChevronLeft className="size-4" />}
         </button>
         <span
-          className="min-w-[7.5rem] px-2 text-center font-heading text-sm font-bold uppercase tracking-wider tabular-nums"
+          className="min-w-[7.5rem] px-2 text-center font-heading text-sm font-bold tabular-nums"
           aria-live="polite"
         >
           {formatMonthLabel(month)}
@@ -77,7 +77,7 @@ export function MonthPicker({ month, children, loading }: MonthPickerProps) {
           aria-label={m.transactions_month_next_aria()}
           className={cn(
             'inline-flex size-9 items-center justify-center text-foreground transition-all',
-            'hover:bg-muted focus-visible:bg-muted focus-visible:outline-none',
+            'hover:bg-muted focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
             'disabled:pointer-events-none disabled:opacity-50',
           )}
         >

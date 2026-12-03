@@ -25,7 +25,7 @@ export default async function AccountDeletedPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-6 p-6">
-      <h1 className="font-heading text-2xl font-bold uppercase">
+      <h1 className="font-heading text-2xl font-semibold">
         {m.account_deleted_title()}
       </h1>
       <p className="text-sm text-muted-foreground">

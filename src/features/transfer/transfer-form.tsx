@@ -8,10 +8,12 @@
 // - Nhập amount, DatePicker mặc định hôm nay, note optional.
 // - Validation: from !== to (server), cash → cash (server), amount > 0.
 // - Khi chọn from = account X, dropdown "to" hiển thị tất cả account khác X.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -63,7 +65,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
   );
 
   const [open, setOpen] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFormErrorFocus(state?.fieldErrors);
 
   const [fromId, setFromId] = useState<string>(accounts[0]?.id ?? '');
   const [toId, setToId] = useState<string>(accounts[1]?.id ?? '');
@@ -120,7 +122,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
       const t = setTimeout(() => el.classList.remove('animate-brutal-shake'), 450);
       return () => clearTimeout(t);
     }
-  }, [state]);
+  }, [formRef, state]);
 
   const fieldError = (key: string): string | undefined =>
     state?.fieldErrors?.[key]?.[0];
@@ -139,13 +141,13 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger render={triggerButton as React.ReactElement} />
-      <DialogContent className="overflow-y-auto sm:max-h-[90vh] sm:max-w-md">
+      <DialogContent className="overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{m.transfer_form_title()}</DialogTitle>
           <DialogDescription>{m.transfer_form_desc()}</DialogDescription>
         </DialogHeader>
 
-        <form ref={formRef} action={formAction}>
+        <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)}>
           <div className="space-y-4">
             {state?.error ? (
               <Alert variant="destructive">
@@ -175,7 +177,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                         <span className="inline-flex items-center gap-2">
                           <span
                             className="inline-flex size-4 shrink-0 items-center justify-center border border-border text-white"
-                            style={{ backgroundColor: acc.color ?? '#64748b' }}
+                            style={{ backgroundColor: acc.color ?? 'var(--primary-foreground)' }}
                           >
                             <Icon className="size-3" />
                           </span>
@@ -187,7 +189,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                 </SelectContent>
               </Select>
               {fieldError('from_account_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('from_account_id')}
                 </p>
               ) : null}
@@ -220,7 +222,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                           <span className="inline-flex items-center gap-2">
                             <span
                               className="inline-flex size-4 shrink-0 items-center justify-center border border-border text-white"
-                              style={{ backgroundColor: acc.color ?? '#64748b' }}
+                              style={{ backgroundColor: acc.color ?? 'var(--primary-foreground)' }}
                             >
                               <Icon className="size-3" />
                             </span>
@@ -233,7 +235,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                 </SelectContent>
               </Select>
               {fieldError('to_account_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('to_account_id')}
                 </p>
               ) : null}
@@ -253,7 +255,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                 required
               />
               {fieldError('amount') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('amount')}
                 </p>
               ) : null}
@@ -269,7 +271,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                 aria-invalid={Boolean(fieldError('occurred_at'))}
               />
               {fieldError('occurred_at') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('occurred_at')}
                 </p>
               ) : null}
@@ -284,7 +286,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                 maxLength={200}
               />
               {fieldError('note') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('note')}
                 </p>
               ) : null}
@@ -309,8 +311,8 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
 
             {/* Preview (read-only) */}
             {fromAcc && toAcc && amountNum > 0 ? (
-              <div className="border-2 border-border bg-secondary/30 p-3">
-                <div className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <div className="rounded-xl border border-border bg-secondary/30 p-3">
+                <div className="font-heading text-xs font-semibold text-muted-foreground">
                   {m.transfer_form_title()}
                 </div>
                 <div className="mt-1 flex items-baseline gap-2">

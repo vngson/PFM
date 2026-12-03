@@ -52,20 +52,18 @@ export default async function ProtectedLayout({
 // sát mép dưới màn hình user nhìn thấy.
   return (
     <TransactionPreferenceScope userId={user.id}>
-    <div className="flex min-h-dvh flex-1 flex-col">
-      <header className="border-b-4 border-border bg-card shadow-brutal">
-        {/* Header 1 dòng. Mobile <sm: BrandLogo chỉ "PFM" (gọn ~50px).
-           ≥sm: hiện thêm "MONEY".
-           Tablet ≥md: NavLinks hiện cùng BrandLogo.
+    <div className="flex min-h-dvh flex-1 flex-col pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <header className="border-b border-border bg-card shadow-brutal">
+        {/* Header 1 dòng. Tablet ≥md: NavLinks hiện cùng BrandLogo.
            ≥lg (1024px+): header center với max-w-6xl + padding rộng
            — desktop cảm giác centered. Tablet <lg: full-width, không
            center constraint để tránh content bị hẹp + scroll ngang. */}
-        <div className="flex w-full items-center justify-between gap-2 px-4 py-3 sm:gap-3 md:px-6 lg:mx-auto lg:max-w-6xl">
+        <div className="flex w-full items-center justify-between gap-2 px-4 py-3 max-[360px]:px-3 sm:gap-3 md:px-6 lg:mx-auto lg:max-w-6xl">
           <div className="flex items-center gap-2 sm:gap-4 md:gap-6 shrink-0">
             <BrandLogo />
             <NavLinks />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-[360px]:gap-1">
             <SearchTrigger />
             <LanguageSwitcher />
             <ThemeToggle />
@@ -73,7 +71,7 @@ export default async function ProtectedLayout({
           </div>
         </div>
       </header>
-      <main id="main-content" className="min-h-[60vh] flex-1 pb-20 md:pb-0">
+      <main id="main-content" className="min-h-[60vh] flex-1">
         <PageTransition>{children}</PageTransition>
       </main>
       <QuickAddDialog
@@ -81,7 +79,7 @@ export default async function ProtectedLayout({
         categories={categories ?? []}
       />
       <ScrollToTop />
-      <footer className="border-t-4 border-border bg-card py-3">
+      <footer className="border-t border-border bg-card py-3">
         <nav
           aria-label="Legal"
           className="mx-auto flex max-w-6xl items-center justify-center gap-4 px-6 text-xs text-muted-foreground"

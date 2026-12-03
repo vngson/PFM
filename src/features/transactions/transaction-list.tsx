@@ -5,7 +5,7 @@
 // - Mỗi row hiển thị: icon category (hoặc transfer), tên category, tên tài khoản,
 //   note (nếu có), số tiền (+ cho income, − cho expense, ⇄ cho transfer)
 // - Dropdown action: sửa + xoá
-// Neo-brutalism: border + shadow + accent màu theo type.
+// Màu trạng thái giúp phân biệt các loại giao dịch.
 import { useMemo, useState, useTransition } from 'react';
 import {
   ArrowDownLeft,
@@ -125,11 +125,11 @@ export function TransactionList({
 
   if (transactions.length === 0) {
     return (
-      <div className="border-2 border-dashed border-border p-10 text-center">
-        <div className="mx-auto mb-3 inline-flex size-14 items-center justify-center border-2 border-border bg-secondary">
+      <div className="rounded-xl border border-dashed border-border p-10 text-center">
+        <div className="mx-auto mb-3 inline-flex size-14 items-center justify-center rounded-lg border border-border bg-secondary">
           <Receipt className="size-6" />
         </div>
-        <p className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
+        <p className="font-heading text-xs font-semibold text-muted-foreground">
           {m.transactions_empty_title()}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -163,10 +163,10 @@ export function TransactionList({
       {groups.map((group) => (
         <div
           key={group.date}
-          className="border-2 border-border bg-card shadow-brutal-sm"
+          className="overflow-hidden rounded-xl border border-border bg-card shadow-brutal-sm [&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0"
         >
-          <div className="flex flex-col gap-1 border-b-2 border-border bg-secondary px-4 py-2 md:flex-row md:items-center md:justify-between md:gap-0">
-            <span className="font-heading text-xs font-bold uppercase tracking-wider">
+          <div className="flex flex-col gap-1 rounded-t-xl border-b border-border bg-secondary px-4 py-2 md:flex-row md:items-center md:justify-between md:gap-0">
+            <span className="font-heading text-xs font-semibold">
               {dateFmt.format(new Date(group.date))}
             </span>
             <span className="font-mono text-xs text-muted-foreground">
@@ -189,16 +189,16 @@ export function TransactionList({
               // type='transfer' nữa — chỉ là 2 row income+expense bình thường.
               const sign = row.type === 'income' ? '+' : row.type === 'expense' ? '−' : '⇄';
               const fallbackColor =
-                row.type === 'income' ? '#7fb069' : row.type === 'expense' ? '#ff4d4d' : '#64748b';
+                row.type === 'income' ? 'var(--income)' : row.type === 'expense' ? 'var(--expense)' : 'var(--primary-foreground)';
               const displayLabel = row.operation_role === 'movement' ? (row.operation_kind === 'withdrawal' ? m.transactions_operation_withdrawal() : m.transfer_form_title()) : row.category?.name ?? TYPE_META[row.type].label();
               return (
                 <div
                   key={row.id}
-                  className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] grid-rows-[auto_auto_auto] gap-x-2 gap-y-1.5 border-2 border-border bg-card p-3 shadow-brutal-sm"
+                  className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] grid-rows-[auto_auto_auto] gap-x-2 gap-y-1.5 rounded-xl border border-border bg-card p-3 shadow-brutal-sm"
                 >
                   {/* Row 1-3 — Icon (col 1, row-span 3) — 24px gọn */}
                   <div
-                    className="row-span-3 flex size-6 shrink-0 items-center justify-center border-2 border-border text-white"
+                    className="row-span-3 flex size-6 shrink-0 items-center justify-center rounded-lg border border-border text-white max-sm:row-span-4"
                     style={{ backgroundColor: row.category?.color ?? fallbackColor }}
                     aria-hidden="true"
                   >
@@ -213,24 +213,21 @@ export function TransactionList({
                     )}
                   </div>
 
-                  {/* Row 1 — Name + Badge (col 2) + Amount + ⋮ (col 3, cùng dòng) */}
-                  <div className="col-start-2 flex min-w-0 items-center gap-x-2 gap-y-0.5 pr-1">
-                    <span className="truncate font-heading text-sm font-bold uppercase tracking-wide">
+                  {/* Give the label a full row on phones to keep the amount clear. */}
+                  <div className="col-start-2 flex min-w-0 items-center gap-x-2 gap-y-0.5 pr-1 max-sm:col-span-2">
+                    <span className="truncate font-heading text-sm font-bold">
                       {displayLabel}
                     </span>
                     <Badge variant={meta.badge} className="shrink-0">{meta.label()}</Badge>
                   </div>
 
-                  {/* Amount — col 3 row 1, cùng dòng với Name+Badge nhưng
-                       nằm riêng cột phải để ⋮ có chỗ đứng kế bên. */}
-                  <div className="col-start-3 row-start-1 flex items-center gap-1 whitespace-nowrap">
+                  <div className="col-start-3 row-start-1 flex items-center gap-1 whitespace-nowrap max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-2 max-sm:justify-between">
                     <span
                       className={`font-heading text-sm font-bold tabular-nums ${meta.color}`}
                     >
                       {sign} {formatCurrency(row.amount, row.account.currency_code)}
                     </span>
-                    {/* ⋮ — ghost (không border, không bg) cùng row với amount.
-                         size 7 để không chiếm quá nhiều chỗ nhưng vẫn ≥28px touch. */}
+                    {/* Keep the action target at least 44px for touch input. */}
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         render={
@@ -238,7 +235,7 @@ export function TransactionList({
                             variant="ghost"
                             size="icon"
                             aria-label={m.accounts_actions_aria()}
-                            className="size-7 min-h-7 min-w-7 text-muted-foreground hover:text-foreground"
+                            className="size-11 min-h-11 min-w-11 text-muted-foreground hover:text-foreground"
                           />
                         }
                       >
@@ -259,12 +256,12 @@ export function TransactionList({
                   </div>
 
                   {/* Row 2 — Source (account). col-start-2 (cùng cột với text dòng 1)
-                       + pl-7 = width icon box (size-6 24px + border-2 mỗi bên = 28px)
+                       + pl-7 = width icon box (size-6 24px + rounded-lg border mỗi bên = 28px)
                        → text "Momo - Quỹ" bắt đầu ở mép phải icon (thẳng hàng icon).
                        min-h giữ chiều cao ổn định dù account name ngắn hay dài.
                        Transfer thì label đã có sẵn cả from → to → skip dòng này. */}
                   {row.type !== 'transfer' ? (
-                    <span className="col-span-2 col-start-2 row-start-2 inline-flex min-h-4 items-center truncate pl-0 text-xs text-muted-foreground">
+                    <span className="col-span-2 col-start-2 row-start-2 inline-flex min-h-4 items-center truncate pl-0 text-xs text-muted-foreground max-sm:row-start-3">
                       {row.account.name}
                     </span>
                   ) : null}
@@ -272,7 +269,7 @@ export function TransactionList({
                   {/* Row 3 — Description. Cùng left-edge với row 2
                        (thẳng hàng icon), row 3 đúng vị trí. min-h giữ
                        card đều chiều cao dù có note hay không. */}
-                  <p className="col-span-2 col-start-2 row-start-3 min-h-4 truncate pl-0 text-xs italic text-muted-foreground">
+                  <p className="col-span-2 col-start-2 row-start-3 min-h-4 truncate pl-0 text-xs italic text-muted-foreground max-sm:row-start-4">
                     {row.note ?? ''}
                   </p>
                 </div>
@@ -282,7 +279,7 @@ export function TransactionList({
 
           {/* Desktop table view (≥lg) */}
           <div className="hidden lg:block">
-            <Table>
+            <Table className="table-fixed">
               <TableBody>
                 {group.rows.map((row) => {
                   const meta = row.operation_role === 'movement' ? { label: m.transactions_operation_movement, color: 'text-muted-foreground', badge: 'secondary' as const } : TYPE_META[row.type];
@@ -293,14 +290,14 @@ export function TransactionList({
                   const displayLabel = row.operation_role === 'movement' ? (row.operation_kind === 'withdrawal' ? m.transactions_operation_withdrawal() : m.transfer_form_title()) : row.category?.name ?? TYPE_META[row.type].label();
                   return (
                     <TableRow key={row.id}>
-                      <TableCell>
+                      <TableCell className="whitespace-normal [overflow-wrap:anywhere]">
                         <div className="flex items-center gap-3">
                           <div
-                            className="flex size-10 shrink-0 items-center justify-center border-2 border-border text-white"
+                            className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-white"
                             style={{
                               backgroundColor:
                                 row.category?.color ??
-                                (row.type === 'income' ? '#7fb069' : row.type === 'expense' ? '#ff4d4d' : '#64748b'),
+                                (row.type === 'income' ? 'var(--income)' : row.type === 'expense' ? 'var(--expense)' : 'var(--primary-foreground)'),
                             }}
                             aria-hidden="true"
                           >
@@ -316,7 +313,7 @@ export function TransactionList({
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                              <span className="font-heading text-sm font-bold uppercase tracking-wide">
+                              <span className="font-heading text-sm font-bold">
                                 {displayLabel}
                               </span>
                               <Badge variant={meta.badge}>{meta.label()}</Badge>
@@ -333,7 +330,7 @@ export function TransactionList({
                               <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                                 <span
                                   className="inline-flex size-3 shrink-0 items-center justify-center border border-border"
-                                  style={{ backgroundColor: row.account.color ?? '#64748b' }}
+                                  style={{ backgroundColor: row.account.color ?? 'var(--primary-foreground)' }}
                                 >
                                   <AccIcon className="size-2 text-white" />
                                 </span>
@@ -343,10 +340,10 @@ export function TransactionList({
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className={`text-right font-heading text-base font-bold ${meta.color}`}>
+                      <TableCell className={`w-60 whitespace-normal text-right [overflow-wrap:anywhere] font-heading text-base font-bold ${meta.color}`}>
                         {sign} {formatCurrency(row.amount, row.account.currency_code)}
                       </TableCell>
-                      <TableCell className="w-28 text-right">
+                      <TableCell className="w-60 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <Button
                             variant="ghost"

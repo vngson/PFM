@@ -2,11 +2,11 @@
 
 > Phiên bản 1.0 — Có hiệu lực từ 04/08/2026
 
-Bằng việc đăng ký tài khoản Personal Finance Manager (PFM), bạn đồng ý với các điều khoản dưới đây.
+Bằng việc đăng ký tài khoản Perlora, bạn đồng ý với các điều khoản dưới đây.
 
 ## 1. Mô tả dịch vụ
 
-PFM là ứng dụng quản lý tài chính cá nhân cho phép bạn:
+Perlora là ứng dụng quản lý tài chính cá nhân cho phép bạn:
 
 - Ghi chép thu chi theo tài khoản và danh mục
 - Lập ngân sách định kỳ
@@ -19,7 +19,7 @@ PFM là ứng dụng quản lý tài chính cá nhân cho phép bạn:
 - Bạn phải **ít nhất 16 tuổi** để đăng ký
 - Một người chỉ được tạo **một tài khoản**
 - Bạn chịu trách nhiệm bảo mật mật khẩu và thiết bị đăng nhập
-- Không được dùng PFM để rửa tiền, tài trợ khủng bố, hoặc vi phạm pháp luật VN
+- Không được dùng Perlora để rửa tiền, tài trợ khủng bố, hoặc vi phạm pháp luật VN
 
 ## 3. Tài khoản của bạn
 
@@ -29,7 +29,7 @@ PFM là ứng dụng quản lý tài chính cá nhân cho phép bạn:
 
 ## 4. Giới hạn trách nhiệm
 
-- PFM cung cấp dịch vụ **"nguyên trạng"** (as-is)
+- Perlora cung cấp dịch vụ **"nguyên trạng"** (as-is)
 - Chúng tôi không chịu trách nhiệm về quyết định tài chính bạn đưa ra dựa trên dữ liệu trong ứng dụng
 - Không bảo đảm dịch vụ hoạt động liên tục 100%, không bị gián đoạn
 

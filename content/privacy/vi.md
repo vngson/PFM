@@ -2,15 +2,15 @@
 
 > Phiên bản 1.0 — Có hiệu lực từ 04/08/2026
 
-Chính sách bảo mật này giải thích cách Personal Finance Manager (PFM) thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu cá nhân của bạn theo Nghị định 13/2023/NĐ-CP của Chính phủ Việt Nam về bảo vệ dữ liệu cá nhân (PDPD).
+Chính sách bảo mật này giải thích cách Perlora thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu cá nhân của bạn theo Nghị định 13/2023/NĐ-CP của Chính phủ Việt Nam về bảo vệ dữ liệu cá nhân (PDPD).
 
 ## 1. Người kiểm soát dữ liệu
 
-Người kiểm soát dữ liệu cá nhân của bạn là cá nhân/văn phòng vận hành PFM. Liên hệ qua email được công bố trên trang chủ.
+Người kiểm soát dữ liệu cá nhân của bạn là cá nhân/văn phòng vận hành Perlora. Liên hệ qua email được công bố trên trang chủ.
 
 ## 2. Loại dữ liệu được thu thập
 
-PFM xử lý các loại **dữ liệu cá nhân** sau:
+Perlora xử lý các loại **dữ liệu cá nhân** sau:
 
 - **Dữ liệu định danh**: tên đăng nhập, địa chỉ email
 - **Dữ liệu tài chính** (dữ liệu cá nhân nhạy cảm theo Điều 2 Khoản 5 PDPD):

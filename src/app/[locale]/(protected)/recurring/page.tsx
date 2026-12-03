@@ -1,6 +1,6 @@
 // Trang quản lý giao dịch định kỳ — Server Component fetch list + accounts + categories.
 // Hiển thị rule, nút "Sinh giao dịch" cho rule đến hạn, form tạo/sửa/xoá.
-// Neo-brutalism: header chip + bordered cards với shadow cứng.
+// Giao dịch định kỳ với danh sách và lịch dùng chung bộ lọc.
 // ViewTabs (List/Calendar) — Calendar fetch occurrences tháng hiện tại.
 // Full i18n qua Paraglide messages.
 //
@@ -61,12 +61,7 @@ export default async function RecurringPage() {
           Bỏ dòng subtitle trên mobile (chỉ desktop ≥md mới có). */}
       <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-start md:justify-between md:gap-3">
         <div className="min-w-0">
-          <div className="mb-1 inline-flex border-2 border-border bg-secondary px-2.5 py-0.5 shadow-brutal-sm md:mb-2 md:px-3 md:py-1">
-            <span className="font-heading text-xs font-bold uppercase tracking-wider">
-              {m.nav_recurring()}
-            </span>
-          </div>
-          <h1 className="font-heading text-xl font-bold uppercase leading-tight tracking-tight md:mt-2 md:text-4xl">
+          <h1 className="font-heading text-xl font-bold leading-tight tracking-tight md:text-3xl">
             {m.recurring_page_title()}
           </h1>
           <p className="mt-1 hidden text-sm text-muted-foreground md:mt-2 md:block">
@@ -74,13 +69,8 @@ export default async function RecurringPage() {
           </p>
         </div>
 
-        {/* Action row — mobile cùng 1 hàng ngang 2 button 50/50 để tiết kiệm
-            vertical space (1 dòng thay vì 2 dòng). Desktop: 2 button inline
-            cạnh title.
-            Sinh GD luôn hiển thị (không ẩn khi dueCount=0) → disable với tooltip
-            "không có GD đến hạn" để giữ layout ổn định + cho user thấy feature
-            luôn tồn tại (UI-UX ProMax — đừng ẩn control quan trọng). */}
-        <div className="flex items-center gap-2">
+        {/* Wrap actions on narrow screens so translated labels stay visible. */}
+        <div className="flex flex-wrap items-center gap-2">
           <GenerateAllButton
             dueCount={dueCount}
             action={generateAllFormAction}
@@ -95,11 +85,11 @@ export default async function RecurringPage() {
       </div>
 
       {accounts.length === 0 ? (
-        <div className="border-2 border-dashed border-border p-8 text-center">
-          <div className="mx-auto mb-3 inline-flex size-12 items-center justify-center border-2 border-border bg-secondary">
+        <div className="rounded-xl border border-dashed border-border p-8 text-center">
+          <div className="mx-auto mb-3 inline-flex size-12 items-center justify-center rounded-lg border border-border bg-secondary">
             <Repeat className="size-5" />
           </div>
-          <p className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          <p className="font-heading text-xs font-semibold text-muted-foreground">
             {m.accounts_empty_title()}
           </p>
           <p className="mt-2 text-sm text-muted-foreground">

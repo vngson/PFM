@@ -61,12 +61,7 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
     <div className="space-y-6 px-4 py-6 md:px-6 md:py-8 lg:mx-auto lg:max-w-6xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="mb-2 inline-flex border-2 border-border bg-secondary px-3 py-1 shadow-brutal-sm">
-            <span className="font-heading text-xs font-bold uppercase tracking-wider">
-              {m.budgets_chip({}, { locale })}
-            </span>
-          </div>
-          <h1 className="mt-3 font-heading text-4xl font-bold uppercase leading-tight tracking-tight">
+          <h1 className="font-heading text-3xl font-bold leading-tight tracking-tight">
             {m.budgets_page_title({}, { locale })}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -83,17 +78,17 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
       <div className="flex items-center justify-center gap-2">
         <Link
           href={buildLocalizedHref(`/budgets?month=${prev}`, locale)}
-          className="inline-flex size-10 items-center justify-center border-2 border-border bg-background shadow-brutal-sm transition-all hover:bg-secondary hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
+          className="inline-flex size-10 items-center justify-center rounded-lg border border-border bg-background shadow-brutal-sm transition-all hover:bg-secondary hover:shadow-brutal"
           aria-label={m.budgets_prev_aria({}, { locale })}
         >
           <ChevronLeft className="size-4" />
         </Link>
-        <div className="border-2 border-border bg-card px-6 py-2 font-heading text-base font-bold uppercase tracking-wider shadow-brutal-sm">
+        <div className="rounded-xl border border-border bg-card px-6 py-2 font-heading text-base font-bold shadow-brutal-sm">
           {monthLabel}
         </div>
         <Link
           href={buildLocalizedHref(`/budgets?month=${next}`, locale)}
-          className="inline-flex size-10 items-center justify-center border-2 border-border bg-background shadow-brutal-sm transition-all hover:bg-secondary hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
+          className="inline-flex size-10 items-center justify-center rounded-lg border border-border bg-background shadow-brutal-sm transition-all hover:bg-secondary hover:shadow-brutal"
           aria-label={m.budgets_next_aria({}, { locale })}
         >
           <ChevronRight className="size-4" />
@@ -101,11 +96,11 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
       </div>
 
       {categories.length === 0 ? (
-        <div className="border-2 border-dashed border-border p-8 text-center">
-          <div className="mx-auto mb-3 inline-flex size-12 items-center justify-center border-2 border-border bg-secondary">
+        <div className="rounded-xl border border-dashed border-border p-8 text-center">
+          <div className="mx-auto mb-3 inline-flex size-12 items-center justify-center rounded-lg border border-border bg-secondary">
             <Target className="size-5" />
           </div>
-          <p className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          <p className="font-heading text-xs font-semibold text-muted-foreground">
             {m.budgets_empty_title({}, { locale })}
           </p>
           <p className="mt-2 text-sm text-muted-foreground">

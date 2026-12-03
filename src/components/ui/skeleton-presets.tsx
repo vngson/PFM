@@ -1,5 +1,4 @@
 // Skeleton presets — các layout skeleton thường dùng để Suspense fallback.
-// Match neo-brutalism: border-2 + bg-muted.
 
 import { Skeleton } from './skeleton';
 
@@ -11,7 +10,7 @@ interface SkeletonCardProps {
 /** Card skeleton với header + body rows. */
 export function SkeletonCard({ rows = 3, className }: SkeletonCardProps) {
   return (
-    <div className={`border-2 border-border bg-card p-4 shadow-brutal-sm ${className ?? ''}`}>
+    <div className={`rounded-xl border border-border bg-card p-4 ${className ?? ''}`}>
       <Skeleton className="mb-3 h-5 w-1/3" />
       <div className="space-y-2">
         {Array.from({ length: rows }).map((_, i) => (
@@ -48,7 +47,7 @@ export function SkeletonTable({
         {Array.from({ length: rows }).map((_, r) => (
           <div
             key={r}
-            className="flex items-center gap-3 border-2 border-border bg-card p-3 shadow-brutal-sm"
+            className="flex items-center gap-3 rounded-xl border border-border bg-card p-3"
           >
             <Skeleton className="size-12 shrink-0" />
             <div className="min-w-0 flex-1 space-y-1.5">
@@ -62,17 +61,17 @@ export function SkeletonTable({
 
       {/* Desktop grid table (≥md) */}
       <div
-        className={`hidden overflow-hidden border-2 border-border bg-card shadow-brutal-sm md:block ${className ?? ''}`}
+        className={`hidden overflow-hidden rounded-xl border border-border bg-card md:block ${className ?? ''}`}
       >
         <div
-          className="grid gap-2 border-b-2 border-border bg-muted/40 p-3"
+          className="grid gap-2 border-b border-border bg-muted/40 p-3"
           style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
         >
           {Array.from({ length: cols }).map((_, i) => (
             <Skeleton key={i} className="h-4" />
           ))}
         </div>
-        <div className="divide-y-2 divide-border">
+        <div className="divide-y divide-border">
           {Array.from({ length: rows }).map((_, r) => (
             <div
               key={r}
@@ -104,7 +103,7 @@ interface SkeletonStatProps {
 export function SkeletonStat({ className }: SkeletonStatProps) {
   return (
     <div
-      className={`flex flex-col gap-2 border-2 border-border bg-card p-4 shadow-brutal-sm ${className ?? ''}`}
+      className={`flex flex-col gap-2 rounded-xl border border-border bg-card p-4 ${className ?? ''}`}
     >
       <Skeleton className="h-3 w-1/2" />
       <Skeleton className="h-7 w-3/4" />
@@ -126,7 +125,7 @@ export function SkeletonList({ items = 4, className }: SkeletonListProps) {
       {Array.from({ length: items }).map((_, i) => (
         <div
           key={i}
-          className="flex items-center gap-3 border-2 border-border bg-card p-3 shadow-brutal-sm"
+          className="flex items-center gap-3 rounded-xl border border-border bg-card p-3"
         >
           <Skeleton className="size-12 shrink-0" />
           <div className="min-w-0 flex-1 space-y-1.5">

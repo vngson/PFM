@@ -44,7 +44,7 @@ export function MonthlyTrendLine({ data }: MonthlyTrendLineProps) {
       {data.map((series) => (
         <div key={series.code} className="space-y-2">
           {data.length > 1 ? (
-            <h3 className="font-heading text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <h3 className="font-heading text-[10px] font-bold text-muted-foreground">
               {series.code}
             </h3>
           ) : null}
@@ -54,16 +54,16 @@ export function MonthlyTrendLine({ data }: MonthlyTrendLineProps) {
                 data={series.points}
                 margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
               >
-                <CartesianGrid stroke="#000" strokeDasharray="2 4" strokeOpacity={0.15} />
+                <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" />
                 <XAxis
                   dataKey="label"
                   tick={{ fontSize: 11, fontWeight: 600 }}
-                  stroke="#000"
+                  stroke="var(--muted-foreground)"
                   tickLine={false}
                 />
                 <YAxis
                   tick={{ fontSize: 11 }}
-                  stroke="#000"
+                  stroke="var(--muted-foreground)"
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(v: number) => formatCurrencyCompact(v, '')}
@@ -71,10 +71,11 @@ export function MonthlyTrendLine({ data }: MonthlyTrendLineProps) {
                 />
                 <Tooltip
                   contentStyle={{
-                    border: '2px solid #000',
-                    borderRadius: 0,
-                    boxShadow: '4px 4px 0 0 #000',
-                    backgroundColor: '#fff',
+                    border: '1px solid var(--border)',
+                    borderRadius: 12,
+                    boxShadow: 'var(--shadow-brutal-sm)',
+                    backgroundColor: 'var(--popover)',
+                    color: 'var(--popover-foreground)',
                     fontSize: 12,
                   }}
                   formatter={(value, name) => [
@@ -94,18 +95,18 @@ export function MonthlyTrendLine({ data }: MonthlyTrendLineProps) {
                   type="monotone"
                   dataKey="income"
                   name="income"
-                  stroke="#7fb069"
+                  stroke="var(--income)"
                   strokeWidth={2.5}
-                  dot={{ r: 3, fill: '#7fb069', strokeWidth: 1.5, stroke: '#000' }}
+                  dot={{ r: 3, fill: 'var(--income)', strokeWidth: 1.5, stroke: 'var(--card)' }}
                   activeDot={{ r: 5 }}
                 />
                 <Line
                   type="monotone"
                   dataKey="expense"
                   name="expense"
-                  stroke="#ff4d4d"
+                  stroke="var(--expense)"
                   strokeWidth={2.5}
-                  dot={{ r: 3, fill: '#ff4d4d', strokeWidth: 1.5, stroke: '#000' }}
+                  dot={{ r: 3, fill: 'var(--expense)', strokeWidth: 1.5, stroke: 'var(--card)' }}
                   activeDot={{ r: 5 }}
                 />
               </LineChart>

@@ -71,7 +71,7 @@ export function MobileNav() {
     >
       <nav
         aria-label="Mobile navigation"
-        className="pointer-events-auto border-t-2 border-border bg-card shadow-[0_-4px_0_0_var(--border)]"
+        className="pointer-events-auto border-t border-border bg-card shadow-[0_-4px_20px_-12px_var(--foreground)]"
       >
         {/* Full-width bar — không max-w-md để 4 nav chính chia đều
            mọi viewport. FAB tách hẳn ra khỏi bar (fixed bên dưới).
@@ -101,13 +101,13 @@ export function MobileNav() {
                   'flex min-h-12 flex-1 items-center justify-center px-1 py-1.5',
                 )}
               >
-                {/* Inner pill — neo-brutalism: bg vàng active, border đen.
-                    Border-2 transparent ở inactive giữ slot không shift.
+                {/* Inner pill: nền vàng nhạt cho tab đang chọn.
+                    Border transparent ở inactive giữ slot không shift.
                     Icon-only nhưng visible label có thể quay lại bằng cách
                     thêm text-[10px] + truncate 1 dòng nếu sau này muốn. */}
                 <span
                   className={cn(
-                    'inline-flex size-12 items-center justify-center rounded-md border-2 transition-all motion-safe:active:scale-95',
+                    'inline-flex size-12 items-center justify-center rounded-md border transition-all motion-safe:active:scale-95',
                     active
                       ? 'border-border bg-secondary text-secondary-foreground shadow-brutal-sm'
                       : 'border-transparent text-muted-foreground',
@@ -158,7 +158,7 @@ export function QuickAddFab() {
         aria-label={m.quick_add_aria()}
         aria-expanded={open}
         onClick={openQuickAdd}
-        className="pointer-events-auto absolute right-4 inline-flex size-14 items-center justify-center border-2 border-border bg-primary text-primary-foreground shadow-brutal motion-safe:transition-transform hover:scale-105 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none motion-safe:active:transition-none"
+        className="pointer-events-auto absolute right-4 inline-flex size-14 items-center justify-center rounded-2xl border border-primary bg-primary text-primary-foreground shadow-brutal transition-colors hover:bg-primary/90"
         style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }}
       >
         <Plus className="size-6" aria-hidden />

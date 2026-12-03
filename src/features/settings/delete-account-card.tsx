@@ -6,6 +6,7 @@
 import { useTransition, useState } from 'react';
 import { Trash2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { trackFormViewport } from '@/lib/form-viewport';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -35,9 +36,9 @@ export function DeleteAccountCard({ email }: DeleteAccountCardProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div ref={trackFormViewport} className="space-y-4">
       <Alert variant="destructive">
-        <AlertTitle className="font-heading uppercase">
+        <AlertTitle className="font-heading">
           {m.settings_delete_warning_title()}
         </AlertTitle>
         <AlertDescription>{m.settings_delete_warning_body()}</AlertDescription>
@@ -45,9 +46,9 @@ export function DeleteAccountCard({ email }: DeleteAccountCardProps) {
 
       <div className="space-y-3">
         <div className="space-y-1.5">
-          <Label htmlFor="delete-confirm">
+          <Label htmlFor="delete-confirm" className="block leading-relaxed">
             {m.settings_delete_confirm_label_prefix()}{' '}
-            <span className="font-bold">{email}</span>{' '}
+            <span className="break-all font-bold">{email}</span>{' '}
             {m.settings_delete_confirm_label_suffix()}
           </Label>
           <Input

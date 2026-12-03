@@ -4,10 +4,12 @@
 // - Không support 'transfer' (DB constraint: recurring_no_transfer).
 // - Frequency: daily / weekly / monthly / yearly.
 // Submit qua Server Action, hiển thị lỗi qua useActionState + form shake animation.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus, Pencil } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -81,7 +83,7 @@ export function RecurringForm({
   );
 
   const [open, setOpen] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFormErrorFocus(state?.fieldErrors);
   const [type, setType] = useState<RecurringType>(
     (rule?.type as RecurringType) ?? 'expense',
   );
@@ -107,7 +109,7 @@ export function RecurringForm({
       const t = setTimeout(() => el.classList.remove('animate-brutal-shake'), 450);
       return () => clearTimeout(t);
     }
-  }, [state]);
+  }, [formRef, state]);
 
   // Filter category theo type (recurring chỉ có income/expense)
   const filteredCategories = useMemo(() => {
@@ -163,7 +165,7 @@ export function RecurringForm({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={triggerButton as React.ReactElement} />
-      <DialogContent className="overflow-y-auto sm:max-h-[90vh] sm:max-w-lg">
+      <DialogContent className="overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {isEdit ? m.recurring_form_edit_title() : m.recurring_form_create_title()}
@@ -173,7 +175,7 @@ export function RecurringForm({
           </DialogDescription>
         </DialogHeader>
 
-        <form ref={formRef} action={formAction}>
+        <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)}>
           <div className="space-y-4">
             {state?.error ? (
               <Alert variant="destructive">
@@ -201,7 +203,7 @@ export function RecurringForm({
                 </SelectContent>
               </Select>
               {fieldError('type') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('type')}
                 </p>
               ) : null}
@@ -231,7 +233,7 @@ export function RecurringForm({
                           <span className="inline-flex items-center gap-2">
                             <span
                               className="inline-flex size-4 shrink-0 items-center justify-center border border-border"
-                              style={{ backgroundColor: acc.color ?? '#64748b' }}
+                              style={{ backgroundColor: acc.color ?? 'var(--primary-foreground)' }}
                             >
                               <Icon className="size-3 text-white" />
                             </span>
@@ -244,7 +246,7 @@ export function RecurringForm({
                 </SelectContent>
               </Select>
               {fieldError('account_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('account_id')}
                 </p>
               ) : null}
@@ -290,7 +292,7 @@ export function RecurringForm({
                 </SelectContent>
               </Select>
               {fieldError('category_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('category_id')}
                 </p>
               ) : null}
@@ -310,7 +312,7 @@ export function RecurringForm({
                   required
                 />
                 {fieldError('amount') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('amount')}
                   </p>
                 ) : null}
@@ -343,7 +345,7 @@ export function RecurringForm({
                   </SelectContent>
                 </Select>
                 {fieldError('frequency') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('frequency')}
                   </p>
                 ) : null}
@@ -366,14 +368,14 @@ export function RecurringForm({
                   required
                 />
                 {fieldError('interval_days') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('interval_days')}
                   </p>
                 ) : null}
               </div>
             ) : null}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="start_date">{m.recurring_form_start_label()}</Label>
                 <DatePicker
@@ -385,7 +387,7 @@ export function RecurringForm({
                   max={defaultEndDate || undefined}
                 />
                 {fieldError('start_date') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('start_date')}
                   </p>
                 ) : null}
@@ -402,7 +404,7 @@ export function RecurringForm({
                   min={defaultStartDate || undefined}
                 />
                 {fieldError('end_date') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('end_date')}
                   </p>
                 ) : null}
@@ -419,7 +421,7 @@ export function RecurringForm({
                 maxLength={200}
               />
               {fieldError('note') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('note')}
                 </p>
               ) : null}

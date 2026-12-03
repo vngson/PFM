@@ -1,7 +1,7 @@
 import { getServerLocale } from '@/lib/i18n/server-locale';
 // Trang quản lý giao dịch — Server Component fetch summary + list, Client Component render UI.
 // Bộ lọc lưu trên URL; khoảng ngày tùy chỉnh thay thế tháng, phân trang 50 dòng.
-// Neo-brutalism: bordered shadow cards cho summary chips, group theo ngày.
+// Summary theo tiền tệ và danh sách giao dịch nhóm theo ngày.
 // Full i18n qua Paraglide messages + locale-aware formatters.
 //
 // MonthPicker là client wrapper quản lý useTransition: khi user bấm prev/next
@@ -30,7 +30,7 @@ import { TransactionPagination } from '@/features/transactions/transaction-pagin
 import { AdvancedFilters } from '@/features/transactions/advanced-filters';
 import { parseTransactionFilters, parseTransactionType, hasTransactionFilters, type TransactionSearchParams } from '@/features/transactions/filters';
 import { ExportButton } from '@/features/export/export-button';
-import { exportTransactionsCSV } from '@/features/export/actions';
+import { exportTransactions } from '@/features/export/actions';
 import { SkeletonList, SkeletonStat } from '@/components/ui/skeleton-presets';
 import { formatCurrency } from '@/lib/format';
 import { buildLocalizedHref } from '@/lib/i18n/locale-path';
@@ -73,12 +73,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
     <div className="space-y-6 px-4 py-6 md:px-6 md:py-8 lg:mx-auto lg:max-w-6xl">
       <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
         <div>
-          <div className="mb-2 inline-flex border-2 border-border bg-secondary px-3 py-1 shadow-brutal-sm">
-            <span className="font-heading text-xs font-bold uppercase tracking-wider">
-              {m.nav_transactions({}, { locale })}
-            </span>
-          </div>
-          <h1 className="mt-3 font-heading text-4xl font-bold uppercase leading-tight tracking-tight">
+          <h1 className="font-heading text-3xl font-bold leading-tight tracking-tight">
             {m.transactions_page_title({}, { locale })}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -99,7 +94,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
             bankOptions={bankOptions}
           />
           <TransferForm accounts={accounts} categories={categories} />
-          <ExportButton action={exportTransactionsCSV} />
+          <ExportButton action={exportTransactions} />
         </div>
       </div>
 
@@ -112,7 +107,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
             <div className="space-y-3">
               <SkeletonStat />
             </div>
-            <div className="h-12 w-full border-2 border-border bg-muted" />
+            <div className="h-12 w-full rounded-lg border border-border bg-muted" />
             <SkeletonList items={6} />
           </div>
         }
@@ -176,13 +171,13 @@ async function TransactionsMonthView({
       {/* Summary chips theo currency (luôn cả tháng, không filter type).
           Mobile: mỗi SummaryCard full-width — padding đều 2 bên, chip dài ra.
           PC: 3 cards ngang compact, width cap bằng `lg:w-fit lg:min-w-[28rem]`
-          + `lg:divide-x-2` (3-cột ngang) — tránh giãn hết max-w-6xl của page
+          + `lg:divide-x` (3-cột ngang) — tránh giãn hết max-w-6xl của page
           (~1152px) làm cards phình quá to. UI-UX ProMax: left-aligned,
           compact, content list bên dưới giữ full-width bình thường. */}
       <div className="space-y-3">
         <p className="text-xs text-muted-foreground">{m.transactions_summary_month({ month }, { locale })}</p>
         {Object.keys(summary.byCurrency).length === 0 ? (
-          <div className="border-2 border-dashed border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+          <div className="rounded-xl border border-dashed border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
             {m.transactions_empty_desc({}, { locale })}
           </div>
         ) : (
@@ -242,37 +237,37 @@ async function SummaryCard({
 }) {
   const locale = await getServerLocale();
   return (
-    // Mobile (<md): flex-col — 3 hàng dọc, m�i hàng 1 item (THU / CHI / RÒNG).
+    // Mobile (<md): flex-col — 3 hàng dọc, mỗi hàng 1 item (THU / CHI / RÒNG).
     // Tránh tràn khi số tiền VND dài (vd 23.722.421 ₫) ở viewport ~390px.
-    // ≥sm: flex-row 3 đoạn ngang, border-r-2 ngăn giữa các cột.
-    <div className="flex flex-col divide-y-2 divide-border border-2 border-border bg-card shadow-brutal-sm sm:max-w-fit sm:min-w-[26rem] sm:flex-row sm:items-stretch sm:divide-x-2 sm:divide-y-0">
-      <div className="flex items-center justify-between gap-2 bg-income/10 px-4 py-2.5 sm:flex-col sm:justify-center sm:gap-1 sm:border-r-2 sm:border-border sm:px-5 sm:py-3">
+    // ≥sm: flex-row 3 đoạn ngang, divider ngăn giữa các cột.
+    <div className="flex flex-col overflow-hidden divide-y divide-border rounded-xl border border-border bg-card shadow-brutal-sm sm:w-fit sm:max-w-full sm:flex-row sm:items-stretch sm:divide-x sm:divide-y-0">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 bg-income/10 px-4 py-2.5 sm:flex-col sm:justify-center sm:gap-1 sm:px-5 sm:py-3">
         <div className="flex items-center gap-1.5 text-income">
           <TrendingUp className="size-3.5 shrink-0" />
-          <span className="font-heading text-xs font-bold uppercase tracking-wider">{m.chart_legend_income({}, { locale })}</span>
+          <span className="font-heading text-xs font-semibold">{m.chart_legend_income({}, { locale })}</span>
         </div>
-        <span className="whitespace-nowrap font-heading text-base font-bold text-income sm:text-xl tabular-nums">
+        <span className="min-w-0 [overflow-wrap:anywhere] font-heading text-base font-bold text-income sm:text-xl tabular-nums">
           {formatCurrency(income, code, locale)}
         </span>
       </div>
-      <div className="flex items-center justify-between gap-2 bg-expense/10 px-4 py-2.5 sm:flex-col sm:justify-center sm:gap-1 sm:border-r-2 sm:border-border sm:px-5 sm:py-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 bg-expense/10 px-4 py-2.5 sm:flex-col sm:justify-center sm:gap-1 sm:px-5 sm:py-3">
         <div className="flex items-center gap-1.5 text-expense">
           <TrendingDown className="size-3.5 shrink-0" />
-          <span className="font-heading text-xs font-bold uppercase tracking-wider">{m.chart_legend_expense({}, { locale })}</span>
+          <span className="font-heading text-xs font-semibold">{m.chart_legend_expense({}, { locale })}</span>
         </div>
-        <span className="whitespace-nowrap font-heading text-base font-bold text-expense sm:text-xl tabular-nums">
+        <span className="min-w-0 [overflow-wrap:anywhere] font-heading text-base font-bold text-expense sm:text-xl tabular-nums">
           {formatCurrency(expense, code, locale)}
         </span>
       </div>
-      <div className="flex items-center justify-between gap-2 bg-muted/40 px-4 py-2.5 sm:flex-col sm:justify-center sm:gap-1 sm:px-5 sm:py-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 bg-muted/40 px-4 py-2.5 sm:flex-col sm:justify-center sm:gap-1 sm:px-5 sm:py-3">
         <div className="flex items-center gap-1.5 text-muted-foreground">
           <Wallet className="size-3.5 shrink-0" />
-          <span className="font-heading text-xs font-bold uppercase tracking-wider">
+          <span className="font-heading text-xs font-semibold">
             {m.chart_legend_net({}, { locale })} ({count})
           </span>
         </div>
         <span
-          className={`whitespace-nowrap font-heading text-base font-bold tabular-nums sm:text-xl ${net >= 0 ? 'text-income' : 'text-expense'}`}
+          className={`min-w-0 [overflow-wrap:anywhere] font-heading text-base font-bold tabular-nums sm:text-xl ${net >= 0 ? 'text-income' : 'text-expense'}`}
         >
           {net >= 0 ? '+' : '−'}
           {formatCurrency(Math.abs(net), code, locale)}

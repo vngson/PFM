@@ -5,6 +5,7 @@
 
 import { createClient, getUser } from '@/lib/supabase/server';
 import { getNumberLocale } from '@/lib/format';
+import { buildLocalizedHref, getLocale } from '@/lib/i18n/locale-path';
 import * as m from '@/paraglide/messages';
 
 export interface SearchResult {
@@ -40,8 +41,9 @@ export async function globalSearch(query: string): Promise<SearchResults> {
     return { transactions: [], accounts: [], categories: [], total: 0 };
   }
 
-  const pattern = `%${q}%`;
+  const pattern = `%${q.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
   const locale = getNumberLocale();
+  const routeLocale = getLocale();
 
   const [txns, accts, cats] = await Promise.all([
     supabase
@@ -50,7 +52,7 @@ export async function globalSearch(query: string): Promise<SearchResults> {
         'id, note, amount, type, occurred_at, account:accounts(name), category:categories(name)',
       )
       .eq('user_id', user.id)
-      .or(`note.ilike.${pattern}`)
+      .ilike('note', pattern)
       .order('occurred_at', { ascending: false })
       .limit(MAX_PER_GROUP),
     supabase
@@ -71,8 +73,8 @@ export async function globalSearch(query: string): Promise<SearchResults> {
   ]);
 
   const transactions: SearchResult[] = (txns.data ?? []).map((t) => {
-    const acct = (t.account as { name: string }[] | null)?.[0] ?? null;
-    const cat = (t.category as { name: string }[] | null)?.[0] ?? null;
+    const acct = Array.isArray(t.account) ? t.account[0] : t.account;
+    const cat = Array.isArray(t.category) ? t.category[0] : t.category;
     const title = t.note?.trim() || cat?.name || acct?.name || m.search_kind_txn();
     const sign = t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '';
     return {
@@ -81,7 +83,7 @@ export async function globalSearch(query: string): Promise<SearchResults> {
       title,
       subtitle: `${acct?.name ?? EM_DASH} · ${cat?.name ?? EM_DASH}`,
       meta: `${sign}${Number(t.amount).toLocaleString(locale)} · ${t.occurred_at}`,
-      href: `/transactions?q=${encodeURIComponent(t.note ?? '')}`,
+      href: buildLocalizedHref(`/transactions?${new URLSearchParams({ month: t.occurred_at.slice(0, 7), q: t.note ?? '' })}`, routeLocale),
     };
   });
 
@@ -91,7 +93,7 @@ export async function globalSearch(query: string): Promise<SearchResults> {
     title: a.name,
     subtitle: a.currency_code,
     meta: Number(a.current_balance).toLocaleString(locale),
-    href: '/accounts',
+    href: buildLocalizedHref(`/accounts/${a.id}`, routeLocale),
   }));
 
   const categories: SearchResult[] = (cats.data ?? []).map((c) => ({
@@ -99,7 +101,7 @@ export async function globalSearch(query: string): Promise<SearchResults> {
     id: c.id,
     title: c.name,
     subtitle: c.type === 'income' ? m.categories_form_type_income() : m.categories_form_type_expense(),
-    href: '/categories',
+    href: buildLocalizedHref('/categories', routeLocale),
   }));
 
   return {

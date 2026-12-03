@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Geist_Mono, Bungee, Lexend } from "next/font/google";
+import { Geist_Mono, Lexend } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { SkipLink } from "@/components/a11y/skip-link";
@@ -8,22 +8,10 @@ import { baseLocale, locales } from "@/paraglide/runtime";
 import * as m from "@/paraglide/messages";
 import "./globals.css";
 
-// Bungee (font-heading) + Geist_Mono (font-mono) không dùng trên first paint
-// của login — chỉ Lexend (font-body) cần preloaded. Disable preload cho 2
-// font còn lại để tránh 'preloaded but not used' warning; file vẫn được
-// load bình thường (font-display: swap) khi element tương ứng render lần
-// đầu. Mỗi font next/font preload tạo 2 link (CSS + woff2), nên tắt 2 font
-// loại bỏ 4 warnings còn lại sau khi đã drop Geist sans ở commit trước.
+// Only the body family is preloaded; monospace remains available for data.
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-  preload: false,
-});
-
-const heading = Bungee({
-  variable: "--font-heading",
-  subsets: ["latin", "vietnamese"],
-  weight: "400",
   preload: false,
 });
 
@@ -34,7 +22,7 @@ const body = Lexend({
 });
 
 export const metadata: Metadata = {
-  title: "Personal Finance Manager",
+  title: "Perlora",
   description: m.app_tagline(),
 };
 
@@ -61,7 +49,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const fontClassName = `${heading.variable} ${body.variable} ${geistMono.variable} h-full antialiased`;
+  const fontClassName = `${body.variable} ${geistMono.variable} h-full antialiased`;
   const htmlLang = await resolveHtmlLang();
   return (
     <html lang={htmlLang} className={fontClassName} suppressHydrationWarning>
