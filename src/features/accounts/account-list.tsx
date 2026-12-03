@@ -232,7 +232,7 @@ export function AccountList({ accounts }: AccountListProps) {
                       <Button
                         variant="ghost"
                         size="sm"
-                        aria-label={m.accounts_actions_aria()}
+                        aria-label={m.common_edit()}
                         onClick={() => setEditingAccount(acc)}
                       >
                         <Pencil className="size-3.5" /> {m.common_edit()}
@@ -240,7 +240,7 @@ export function AccountList({ accounts }: AccountListProps) {
                       <Button
                         variant="ghost"
                         size="sm"
-                        aria-label={m.accounts_actions_aria()}
+                        aria-label={m.common_archive()}
                         onClick={() => handleArchive(acc.id)}
                       >
                         <Archive className="size-3.5" /> {m.common_archive()}
@@ -248,7 +248,7 @@ export function AccountList({ accounts }: AccountListProps) {
                       <Button
                         variant="ghost"
                         size="sm"
-                        aria-label={m.accounts_actions_aria()}
+                        aria-label={m.common_delete()}
                         onClick={() => setDeletingAccount(acc)}
                         data-destructive="true"
                       >

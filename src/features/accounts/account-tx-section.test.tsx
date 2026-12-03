@@ -11,7 +11,7 @@ const row: Row = {
   category: null, account: { id: 'bank', name: 'Vietcombank' },
 };
 const render = async (transaction: Row) => renderToStaticMarkup(await AccountTxSection({
-  transactions: [transaction], currencyCode: 'VND', nextBefore: undefined, hasMore: false,
+  transactions: [transaction], currencyCode: 'VND', nextHref: undefined, hasMore: false,
 }));
 
 describe('account entry labels', () => {

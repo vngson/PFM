@@ -17,14 +17,14 @@ export const budgetSchema = (t: BudgetMessages) =>
     amount: z
       .string()
       .min(1, t.amount_required())
-      .refine((s) => !isNaN(Number(s)) && Number(s) > 0, {
+      .refine((s) => Number.isFinite(Number(s)) && Number(s) > 0, {
         message: t.amount_positive(),
       })
       .transform((s) => Number(s)),
     /** Tháng áp dụng — UI gửi YYYY-MM, ta chuyển về YYYY-MM-01 khi insert. */
     period_month: z
       .string()
-      .regex(/^\d{4}-\d{2}$/, t.month_invalid())
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/, t.month_invalid())
       .transform((s) => `${s}-01`),
   });
 

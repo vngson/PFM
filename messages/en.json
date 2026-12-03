@@ -337,6 +337,7 @@
   "budgets_summary_progress": "Progress",
   "budgets_summary_over": "{count} over",
   "budgets_status_over": "Over budget",
+  "budgets_status_full": "Budget fully used",
   "budgets_status_warning": "Almost out",
   "budgets_status_ok": "On track",
   "budgets_card_remaining": "{amount} left",

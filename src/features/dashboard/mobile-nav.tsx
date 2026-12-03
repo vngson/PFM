@@ -73,16 +73,6 @@ export function MobileNav() {
         aria-label="Mobile navigation"
         className="pointer-events-auto border-t border-border bg-card shadow-[0_-4px_20px_-12px_var(--foreground)]"
       >
-        {/* Full-width bar — không max-w-md để 4 nav chính chia đều
-           mọi viewport. FAB tách hẳn ra khỏi bar (fixed bên dưới).
-
-           === Icon-only on mobile ===
-           UI-UX ProMax Mobile Bottom Nav: tiếng Anh "Transactions"/"Accounts"
-           dài 12+ chars, label visible tràn sang tab kế trên viewport 390px
-           (chia 4 = ~73px/tab). Material Design + Apple HIG đều khuyến nghị
-           icon-only cho mobile bottom nav, label hiện qua tooltip (title)
-           + aria-label cho a11y (screen reader). Active state vẫn dùng
-           inner pill giữ layout slot ổn định, không jump. */}
         <div className="flex w-full items-end justify-between px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
           {links.map((link) => {
             const Icon = link.icon;
@@ -98,16 +88,12 @@ export function MobileNav() {
                 title={label}
                 className={cn(
                   // 48pt touch target (Apple HIG). flex-1 để 4 nav chia đều.
-                  'flex min-h-12 flex-1 items-center justify-center px-1 py-1.5',
+                  'flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-1.5',
                 )}
               >
-                {/* Inner pill: nền vàng nhạt cho tab đang chọn.
-                    Border transparent ở inactive giữ slot không shift.
-                    Icon-only nhưng visible label có thể quay lại bằng cách
-                    thêm text-[10px] + truncate 1 dòng nếu sau này muốn. */}
                 <span
                   className={cn(
-                    'inline-flex size-12 items-center justify-center rounded-md border transition-all motion-safe:active:scale-95',
+                    'inline-flex h-8 w-12 items-center justify-center rounded-md border transition-all motion-safe:active:scale-95',
                     active
                       ? 'border-border bg-secondary text-secondary-foreground shadow-brutal-sm'
                       : 'border-transparent text-muted-foreground',
@@ -121,6 +107,7 @@ export function MobileNav() {
                     )}
                   />
                 </span>
+                <span className="w-full truncate text-center text-[10px] leading-tight font-medium">{label}</span>
               </Link>
             );
           })}

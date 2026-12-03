@@ -88,7 +88,7 @@ export function AccountForm({
   const [color, setColor] = useState<string>(account?.color ?? '#3b82f6');
   const [iconName, setIconName] = useState<string>(account?.icon_name ?? '');
 
-  const formRef = useFormErrorFocus(state?.fieldErrors);
+  const formRef = useFormErrorFocus(state?.fieldErrors, state);
 
   const fieldError = (key: string): string | undefined =>
     state?.fieldErrors?.[key]?.[0];
@@ -132,7 +132,7 @@ export function AccountForm({
         <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)}>
           <div className="space-y-4">
             {state?.error ? (
-              <Alert variant="destructive">
+              <Alert variant="destructive" tabIndex={-1}>
                 <AlertDescription>{state.error}</AlertDescription>
               </Alert>
             ) : null}
@@ -141,13 +141,15 @@ export function AccountForm({
               <Label htmlFor="name">{m.accounts_form_name_label()}</Label>
               <Input
                 id="name"
+                aria-invalid={Boolean(fieldError('name'))}
+                aria-describedby={fieldError('name') ? 'accounts-name-error' : undefined}
                 name="name"
                 defaultValue={account?.name ?? ''}
                 placeholder={m.accounts_form_name_placeholder()}
                 required
               />
               {fieldError('name') ? (
-                <p className="font-heading text-xs font-semibold text-destructive">
+                <p id="accounts-name-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('name')}
                 </p>
               ) : null}
@@ -162,7 +164,8 @@ export function AccountForm({
                   value={type}
                   onValueChange={(v) => setType(v as Account['type'])}
                 >
-                  <SelectTrigger id="type" className="w-full">
+                  <SelectTrigger
+                    id="type" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -199,6 +202,8 @@ export function AccountForm({
                 <Label htmlFor="initial_balance">{m.accounts_form_balance_label()}</Label>
                 <Input
                   id="initial_balance"
+                  aria-invalid={Boolean(fieldError('initial_balance'))}
+                  aria-describedby={fieldError('initial_balance') ? 'accounts-initial_balance-error' : undefined}
                   name="initial_balance"
                   type="number"
                   step="any"
@@ -207,7 +212,7 @@ export function AccountForm({
                   required
                 />
                 {fieldError('initial_balance') ? (
-                  <p className="font-heading text-xs font-semibold text-destructive">
+                  <p id="accounts-initial_balance-error" className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('initial_balance')}
                   </p>
                 ) : null}
@@ -241,7 +246,7 @@ export function AccountForm({
             <div className="space-y-2">
               <Label>{m.accounts_form_icon_label()}</Label>
               <input type="hidden" name="icon_name" value={iconName} />
-              <div className="grid max-h-32 grid-cols-8 gap-1.5 overflow-y-auto rounded-xl border border-border p-2 sm:grid-cols-10">
+              <div className="grid max-h-32 grid-cols-[repeat(auto-fit,minmax(2.25rem,1fr))] gap-1.5 overflow-y-auto rounded-xl border border-border p-2">
                 {ICON_CATALOG.map(({ name, Icon }) => (
                   <button
                     key={name}

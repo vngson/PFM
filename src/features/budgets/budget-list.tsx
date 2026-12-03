@@ -27,7 +27,7 @@ import type { BudgetWithSpent } from './actions';
 import { BudgetForm } from './budget-form';
 import { deleteBudget } from './actions';
 import { notify } from '@/lib/toast';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, getNumberLocale } from '@/lib/format';
 import * as m from '@/paraglide/messages';
 
 interface CategoryOption {
@@ -50,10 +50,10 @@ function statusFor(percent: number): {
 } {
   if (percent >= 100) {
     return {
-      label: m.budgets_status_over(),
+      label: percent > 100 ? m.budgets_status_over() : m.budgets_status_full(),
       barClass: 'bg-expense',
       badgeClass: 'bg-expense text-destructive-foreground',
-      isOver: true,
+      isOver: percent > 100,
     };
   }
   if (percent >= 80) {
@@ -102,8 +102,8 @@ export function BudgetList({ budgets, categories }: BudgetListProps) {
   // Tính tổng toàn tháng
   const totalLimit = budgets.reduce((s, b) => s + Number(b.amount), 0);
   const totalSpent = budgets.reduce((s, b) => s + b.spent, 0);
-  const totalPct = totalLimit > 0 ? Math.round((totalSpent / totalLimit) * 100) : 0;
-  const overCount = budgets.filter((b) => b.spent >= Number(b.amount)).length;
+  const totalPct = totalLimit > 0 ? Math.floor((totalSpent / totalLimit) * 100) : 0;
+  const overCount = budgets.filter((b) => b.spent > Number(b.amount)).length;
 
   return (
     <div className="space-y-4">
@@ -149,9 +149,8 @@ export function BudgetList({ budgets, categories }: BudgetListProps) {
       <div className="grid gap-3 sm:grid-cols-2">
         {budgets.map((b) => {
           const limit = Number(b.amount);
-          const pct = limit > 0 ? Math.min((b.spent / limit) * 100, 200) : 0;
-          const pctRound = Math.round((b.spent / limit) * 100);
-          const status = statusFor(pctRound);
+          const pct = limit > 0 ? (b.spent / limit) * 100 : 0;
+          const status = statusFor(pct);
           const Icon = getIcon(b.category?.icon_name ?? 'Wallet');
           const remaining = limit - b.spent;
 
@@ -231,7 +230,8 @@ export function BudgetList({ budgets, categories }: BudgetListProps) {
               <div
                 className="mt-3 h-3 w-full overflow-hidden rounded-full border border-border bg-muted"
                 role="progressbar"
-                aria-valuenow={Math.min(pctRound, 100)}
+                aria-label={b.category?.name ?? m.budgets_card_fallback_category()}
+                aria-valuenow={Math.min(pct, 100)}
                 aria-valuemin={0}
                 aria-valuemax={100}
               >
@@ -243,7 +243,7 @@ export function BudgetList({ budgets, categories }: BudgetListProps) {
 
               {status.isOver ? (
                 <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-expense">
-                  <AlertTriangle className="size-3" /> {m.budgets_card_over_pct({ pct: pctRound - 100 })}
+                  <AlertTriangle className="size-3" /> {m.budgets_card_over_pct({ pct: new Intl.NumberFormat(getNumberLocale(), { maximumSignificantDigits: 3 }).format(pct - 100) })}
                 </p>
               ) : null}
             </div>

@@ -82,7 +82,7 @@ export default async function DashboardPage({
       />
 
       {/* Header */}
-      <div>
+      <div className="relative lg:pr-80">
         <h1 className="font-heading text-3xl font-bold leading-tight tracking-tight">
           {m.greeting_hello({ name: profile?.full_name ?? profile?.username ?? m.greeting_fallback_name({}, { locale }) }, { locale })}
         </h1>
@@ -94,6 +94,7 @@ export default async function DashboardPage({
             {profile?.currency_code ?? 'VND'}
           </span>
         </p>
+        <div aria-hidden="true" className="lac-birds-pattern pointer-events-none absolute -bottom-8 right-0 h-8 w-48 opacity-25 lg:bottom-auto lg:top-2 lg:h-20 lg:w-72 dark:opacity-20" />
       </div>
 
       {/* MonthPicker: client wrapper toggle giữa loading skeleton và RSC content
@@ -241,45 +242,15 @@ async function DashboardMonthView({ month, balances, summary: summaryPromise, co
                   {formatCurrency(total, code, locale)}
                 </p>
               ))}
-              <p className="[overflow-wrap:anywhere] pt-1 font-heading text-2xl font-bold text-foreground">
-                ≈ {formatCurrency(totalVnd, 'VND', locale)}
-              </p>
+              {Object.keys(totalByCurrency).some((code) => code !== 'VND') && (
+                <p className="[overflow-wrap:anywhere] pt-1 font-heading text-2xl font-bold text-foreground">
+                  ≈ {formatCurrency(totalVnd, 'VND', locale)}
+                </p>
+              )}
               <p className="pt-2 text-xs font-medium text-muted-foreground">
                 {m.dashboard_active_accounts({ count: accounts?.length ?? 0 }, { locale })}
               </p>
             </div>
-          )}
-        </div>
-
-        {/* Categories */}
-        <div className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-brutal">
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <h2 className="font-heading text-xs font-semibold">
-              {m.dashboard_stat_categories({}, { locale })}
-            </h2>
-            <div className="inline-flex size-9 items-center justify-center rounded-lg border border-border bg-accent text-accent-foreground">
-              <Tag className="size-4" />
-            </div>
-          </div>
-          {(categories?.length ?? 0) === 0 ? (
-            <>
-              <p className="mt-4 font-heading text-4xl font-bold">—</p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {m.categories_empty_title({}, { locale })}{' '}
-                <Link href={buildLocalizedHref("/categories", locale)} className="font-bold text-foreground underline decoration-2 underline-offset-2">
-                  {m.dashboard_create_account_link({}, { locale })}
-                </Link>
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="mt-4 font-heading text-4xl font-bold">{categories?.length}</p>
-              <p className="mt-2 text-xs font-medium text-muted-foreground">
-                <span className="font-bold text-expense">{m.dashboard_stat_categories_expense({ count: expenseCount }, { locale })}</span>
-                {' · '}
-                <span className="font-bold text-income">{m.dashboard_stat_categories_income({ count: incomeCount }, { locale })}</span>
-              </p>
-            </>
           )}
         </div>
 
@@ -339,6 +310,38 @@ async function DashboardMonthView({ month, balances, summary: summaryPromise, co
             </div>
           )}
         </div>
+        {/* Categories */}
+        <div className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-brutal">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <h2 className="font-heading text-xs font-semibold">
+              {m.dashboard_stat_categories({}, { locale })}
+            </h2>
+            <div className="inline-flex size-9 items-center justify-center rounded-lg border border-border bg-accent text-accent-foreground">
+              <Tag className="size-4" />
+            </div>
+          </div>
+          {(categories?.length ?? 0) === 0 ? (
+            <>
+              <p className="mt-4 font-heading text-4xl font-bold">—</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {m.categories_empty_title({}, { locale })}{' '}
+                <Link href={buildLocalizedHref("/categories", locale)} className="font-bold text-foreground underline decoration-2 underline-offset-2">
+                  {m.dashboard_create_account_link({}, { locale })}
+                </Link>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-4 font-heading text-4xl font-bold">{categories?.length}</p>
+              <p className="mt-2 text-xs font-medium text-muted-foreground">
+                <span className="font-bold text-expense">{m.dashboard_stat_categories_expense({ count: expenseCount }, { locale })}</span>
+                {' · '}
+                <span className="font-bold text-income">{m.dashboard_stat_categories_income({ count: incomeCount }, { locale })}</span>
+              </p>
+            </>
+          )}
+        </div>
+
       </div>
 
       <Suspense fallback={<SkeletonCard rows={3} />}>

@@ -53,7 +53,10 @@ export default async function ProtectedLayout({
   return (
     <TransactionPreferenceScope userId={user.id}>
     <div className="flex min-h-dvh flex-1 flex-col pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-0">
-      <header className="border-b border-border bg-card shadow-brutal">
+      <header className="relative isolate border-b border-border bg-card shadow-brutal">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div className="dong-son-pattern absolute -right-12 -top-40 size-[400px] opacity-[0.12] sm:right-16 sm:-top-56 sm:size-[520px] dark:opacity-[0.1]" />
+        </div>
         {/* Header 1 dòng. Tablet ≥md: NavLinks hiện cùng BrandLogo.
            ≥lg (1024px+): header center với max-w-6xl + padding rộng
            — desktop cảm giác centered. Tablet <lg: full-width, không

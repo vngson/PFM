@@ -4,8 +4,7 @@ import { getServerLocale } from '@/lib/i18n/server-locale';
 // - Mỗi row: icon category (hoặc transfer), tên category, note (nếu có), số tiền
 // - Không có action Sửa/Xoá ở đây — user navigate sang /transactions để sửa.
 //   Lý do: tránh 2 nơi cùng sửa 1 transaction, giữ single source of truth.
-// - Load more: Link với ?before=YYYY-MM-DD của row cuối (cursor pagination,
-//   tận dụng listTransactions có sẵn).
+// - Load more: offset theo thứ tự ổn định, không bỏ sót giao dịch cùng ngày.
 import Link from 'next/link';
 import {
   ArrowDownLeft,
@@ -42,14 +41,14 @@ type Row = {
 interface AccountTxSectionProps {
   transactions: Row[];
   currencyCode: string;
-  nextBefore: string | undefined;
+  nextHref: string | undefined;
   hasMore: boolean;
 }
 
 export async function AccountTxSection({
   transactions,
   currencyCode,
-  nextBefore,
+  nextHref,
   hasMore,
 }: AccountTxSectionProps) {
   const locale = await getServerLocale();
@@ -156,13 +155,13 @@ export async function AccountTxSection({
         </div>
       ))}
 
-      {hasMore && nextBefore ? (
+      {hasMore && nextHref ? (
         <div className="flex justify-center pt-2">
           <Button
             nativeButton={false}
             render={
               <Link
-                href={`?before=${nextBefore}`}
+                href={nextHref}
                 aria-label={m.account_detail_load_more_aria({}, { locale })}
                 className="inline-flex items-center gap-1.5"
                 scroll={false}

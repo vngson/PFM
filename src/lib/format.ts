@@ -26,25 +26,25 @@ export function formatCurrency(amount: number, code: string, locale = getLocale(
   return new Intl.NumberFormat(getNumberLocale(locale), {
     style: 'currency',
     currency: code,
-    maximumFractionDigits: 0,
   }).format(amount);
 }
 
 /** Format compact number cho chart Y-axis (1k, 1tr, 1t cho vi; 1K, 1M, 1B cho en). */
 export function formatCurrencyCompact(amount: number, code: string): string {
   const locale = getLocale();
+  const number = new Intl.NumberFormat(getNumberLocale(locale), { maximumSignificantDigits: 3 });
   if (locale === 'vi') {
     if (amount === 0) return '0';
     const abs = Math.abs(amount);
-    if (abs >= 1_000_000_000) return `${(amount / 1_000_000_000).toFixed(1)}t${code}`;
-    if (abs >= 1_000_000) return `${(amount / 1_000_000).toFixed(0)}tr${code}`;
-    if (abs >= 1_000) return `${(amount / 1_000).toFixed(0)}k${code}`;
-    return `${amount}${code}`;
+    if (abs >= 1_000_000_000) return `${number.format(amount / 1_000_000_000)}t${code}`;
+    if (abs >= 1_000_000) return `${number.format(amount / 1_000_000)}tr${code}`;
+    if (abs >= 1_000) return `${number.format(amount / 1_000)}k${code}`;
+    return `${number.format(amount)}${code}`;
   }
   // English compact
   return new Intl.NumberFormat(getNumberLocale(), {
     notation: 'compact',
-    maximumFractionDigits: 1,
+    maximumSignificantDigits: 3,
   }).format(amount);
 }
 

@@ -68,7 +68,7 @@ export function BudgetForm({
   );
 
   const [open, setOpen] = useState(false);
-  const formRef = useFormErrorFocus(state?.fieldErrors);
+  const formRef = useFormErrorFocus(state?.fieldErrors, state);
   const [categoryId, setCategoryId] = useState<string>(budget?.category_id ?? categories[0]?.id ?? '');
 
   // Shake animation khi có error
@@ -125,7 +125,7 @@ export function BudgetForm({
         <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)}>
           <div className="space-y-4">
             {state?.error ? (
-              <Alert variant="destructive">
+              <Alert variant="destructive" tabIndex={-1}>
                 <AlertDescription>{state.error}</AlertDescription>
               </Alert>
             ) : null}
@@ -140,7 +140,12 @@ export function BudgetForm({
                   v && setCategoryId(v === FIRST_CATEGORY ? '' : v)
                 }
               >
-                <SelectTrigger id="category_id" className="w-full">
+                <SelectTrigger
+                  id="category_id"
+                  aria-invalid={Boolean(fieldError('category_id'))}
+                  aria-describedby={fieldError('category_id') ? 'budgets-category_id-error' : undefined}
+                className="w-full"
+              >
                   <SelectValue placeholder={m.budgets_form_category_label()} />
                 </SelectTrigger>
                 <SelectContent>
@@ -169,7 +174,7 @@ export function BudgetForm({
                 </SelectContent>
               </Select>
               {fieldError('category_id') ? (
-                <p className="font-heading text-xs font-semibold text-destructive">
+                <p id="budgets-category_id-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('category_id')}
                 </p>
               ) : null}
@@ -179,13 +184,14 @@ export function BudgetForm({
               <Label htmlFor="period_month">{m.budgets_form_month_label()}</Label>
               <MonthPicker
                 id="period_month"
+                aria-describedby={fieldError('period_month') ? 'budgets-period_month-error' : undefined}
                 name="period_month"
                 defaultValue={budget?.period_month?.slice(0, 7) ?? defaultMonth}
                 required
                 aria-invalid={Boolean(fieldError('period_month'))}
               />
               {fieldError('period_month') ? (
-                <p className="font-heading text-xs font-semibold text-destructive">
+                <p id="budgets-period_month-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('period_month')}
                 </p>
               ) : null}
@@ -195,6 +201,8 @@ export function BudgetForm({
               <Label htmlFor="amount">{m.budgets_form_amount_label()}</Label>
               <Input
                 id="amount"
+                aria-invalid={Boolean(fieldError('amount'))}
+                aria-describedby={fieldError('amount') ? 'budgets-amount-error' : undefined}
                 name="amount"
                 type="number"
                 step="any"
@@ -204,7 +212,7 @@ export function BudgetForm({
                 required
               />
               {fieldError('amount') ? (
-                <p className="font-heading text-xs font-semibold text-destructive">
+                <p id="budgets-amount-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('amount')}
                 </p>
               ) : null}

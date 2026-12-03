@@ -363,6 +363,23 @@
   --cn-toast-info-border: #76563f;
 }
 
+.dong-son-pattern,
+.lac-birds-pattern {
+  background-color: var(--primary);
+  mask-mode: luminance;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.dong-son-pattern {
+  mask-image: url('/dong-son-pattern.webp');
+}
+
+.lac-birds-pattern {
+  mask-image: url('/lac-birds.webp');
+}
+
 /* Preserve the existing scroll container hook with a quiet warm-brown thumb. */
 .scrollbar-brutal {
   scrollbar-width: thin;

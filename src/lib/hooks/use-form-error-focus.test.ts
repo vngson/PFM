@@ -55,3 +55,12 @@ it('scrolls a standalone invalid checkbox when there is no field group', () => {
   expect(checkbox.focus).toHaveBeenCalledOnce();
   expect(checkbox.scrollIntoView).toHaveBeenCalledOnce();
 });
+
+it('focuses and reveals server errors, including repeated identical responses', () => {
+  const alert = { ...control('alert'), closest: () => null, scrollIntoView: vi.fn() };
+  const form = { querySelectorAll: () => [], querySelector: () => alert } as unknown as HTMLFormElement;
+  focusFormError(form, undefined, 'Save failed');
+  focusFormError(form, undefined, 'Save failed');
+  expect(alert.focus).toHaveBeenCalledTimes(2);
+  expect(alert.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+});

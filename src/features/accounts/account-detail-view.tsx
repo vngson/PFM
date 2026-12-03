@@ -1,6 +1,6 @@
 import { getServerLocale } from '@/lib/i18n/server-locale';
 // AccountDetailView: header (icon + name + balance + type + archived badge) + summary chips +
-// danh sách giao dịch (server-side render). Load-more qua Link ?before=YYYY-MM-DD.
+// danh sách giao dịch (server-side render). Load-more qua Link ?offset=N.
 import { TrendingDown, TrendingUp } from 'lucide-react';
 
 import { isReportableTransaction } from '@/features/transactions/operations';
@@ -39,14 +39,14 @@ type Row = {
 interface AccountDetailViewProps {
   account: Account;
   transactions: Row[];
-  nextBefore: string | undefined;
+  nextHref: string | undefined;
   hasMore: boolean;
 }
 
 export async function AccountDetailView({
   account,
   transactions,
-  nextBefore,
+  nextHref,
   hasMore,
 }: AccountDetailViewProps) {
   const locale = await getServerLocale();
@@ -147,7 +147,7 @@ export async function AccountDetailView({
       <AccountTxSection
         transactions={transactions}
         currencyCode={account.currency_code}
-        nextBefore={nextBefore}
+        nextHref={nextHref}
         hasMore={hasMore}
       />
     </div>

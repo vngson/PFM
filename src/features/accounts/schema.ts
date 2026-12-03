@@ -39,7 +39,7 @@ export const accountSchema = (t: AccountMessages) =>
     initial_balance: z
       .string()
       .min(1, t.initial_balance_required())
-      .refine((s) => !isNaN(Number(s)) && Number(s) >= 0, {
+      .refine((s) => Number.isFinite(Number(s)) && Number(s) >= 0, {
         message: t.initial_balance_nonneg(),
       })
       .transform((s) => Number(s)),

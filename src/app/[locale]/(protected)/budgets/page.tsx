@@ -45,7 +45,7 @@ const MONTH_KEYS = [
 export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
   const locale = await getServerLocale();
   const sp = await searchParams;
-  const month = sp.month && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : currentMonth();
+  const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : currentMonth();
   const [y, mNum] = month.split('-').map(Number);
   const monthLabel = y && mNum ? `${MONTH_KEYS[mNum - 1]?.({}, { locale }) ?? month} ${y}` : month;
 

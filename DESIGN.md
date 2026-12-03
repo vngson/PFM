@@ -21,6 +21,10 @@ never treat bright details as background cutouts when preparing logo assets.
 - Keep the existing responsive navigation, mobile actions, form behavior,
   validation, translations and financial logic. Avoid decorative motion.
 - Auth screens center the form and enlarged identity on an uncluttered canvas.
+- Use the Dong Son drum motif in muted gold on the login background and protected
+  header. The dashboard uses a complete Lac bird frieze beside the greeting
+  (below it on mobile), separated from the header. Keep data cards opaque and
+  decoration non-interactive; avoid cropped drum watermarks behind dashboard data.
 
 Tokens live in `src/app/globals.css`. Existing `shadow-brutal-*` and
 `scrollbar-brutal` names are compatibility hooks with Perlora styling;

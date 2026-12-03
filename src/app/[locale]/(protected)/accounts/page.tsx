@@ -7,7 +7,7 @@ import { AccountForm } from '@/features/accounts/account-form';
 import { AccountList } from '@/features/accounts/account-list';
 import { ExportButton } from '@/features/export/export-button';
 import { exportAccounts } from '@/features/export/actions';
-import { getNumberLocale } from '@/lib/format';
+import { formatCurrency } from '@/lib/format';
 import * as m from '@/paraglide/messages';
 
 export default async function AccountsPage() {
@@ -48,11 +48,7 @@ export default async function AccountsPage() {
                 {m.chart_balance_total({ code }, { locale })}
               </span>
               <span className="font-heading text-base font-bold">
-                {new Intl.NumberFormat(getNumberLocale(locale), {
-                  style: 'currency',
-                  currency: code,
-                  maximumFractionDigits: 0,
-                }).format(total)}
+                {formatCurrency(total, code, locale)}
               </span>
             </div>
           ))}

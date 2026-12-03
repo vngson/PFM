@@ -337,6 +337,7 @@
   "budgets_summary_progress": "Tiến độ",
   "budgets_summary_over": "{count} vượt",
   "budgets_status_over": "Vượt ngân sách",
+  "budgets_status_full": "Đã dùng hết ngân sách",
   "budgets_status_warning": "Sắp hết",
   "budgets_status_ok": "Trong hạn",
   "budgets_card_remaining": "Còn {amount}",

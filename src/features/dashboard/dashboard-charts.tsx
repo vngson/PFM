@@ -51,7 +51,6 @@ async function TrendChart({ data }: { data: ReturnType<typeof getMonthlyTrend> }
       <ChartCard
         title={m.chart_trend_title({}, { locale })}
         subtitle={m.chart_trend_subtitle({}, { locale })}
-        badge={m.chart_trend_badge({}, { locale })}
       >
         <MonthlyTrendLine data={trend} />
       </ChartCard>
@@ -67,7 +66,6 @@ async function SpendingChart({ data, year, month }: {
       <ChartCard
         title={m.chart_pie_title({ month, year }, { locale })}
         subtitle={m.chart_pie_subtitle({}, { locale })}
-        badge={m.chart_pie_badge({}, { locale })}
       >
         <CategoryBreakdown data={categoryBreakdown} />
       </ChartCard>
@@ -81,7 +79,6 @@ async function BalanceChart({ data }: { data: ReturnType<typeof getAccountBalanc
       <ChartCard
         title={m.chart_balance_title({}, { locale })}
         subtitle={m.chart_balance_subtitle({}, { locale })}
-        badge={m.chart_balance_badge({}, { locale })}
       >
         <AccountBalances data={accountBalances.filter((a) => !a.is_archived)} />
       </ChartCard>

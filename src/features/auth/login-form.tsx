@@ -30,7 +30,7 @@ const initialState: ActionState = null;
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
-  const formRef = useFormErrorFocus(state?.fieldErrors);
+  const formRef = useFormErrorFocus(state?.fieldErrors, state);
 
   // Helper lấy field error từ state.fieldErrors
   const fieldError = (key: string): string | undefined =>
@@ -44,7 +44,7 @@ export function LoginForm() {
       void formRef.current.offsetWidth;
       formRef.current.classList.add('animate-brutal-shake');
     }
-  }, [formRef, state?.error]);
+  }, [formRef, state]);
 
   return (
     <Card className="w-full">
@@ -60,7 +60,7 @@ export function LoginForm() {
       <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)} noValidate>
         <CardContent className="space-y-4">
           {state?.error ? (
-            <Alert variant="destructive">
+            <Alert variant="destructive" tabIndex={-1}>
               <AlertDescription>{state.error}</AlertDescription>
             </Alert>
           ) : null}
@@ -74,10 +74,11 @@ export function LoginForm() {
               autoComplete="email"
               placeholder="you@example.com"
               aria-invalid={!!fieldError('email')}
+              aria-describedby={fieldError('email') ? 'email-error' : undefined}
               required
             />
             {fieldError('email') ? (
-              <p className="font-heading text-xs font-semibold text-destructive">
+              <p id="email-error" className="font-heading text-xs font-semibold text-destructive">
                 ⚠ {fieldError('email')}
               </p>
             ) : null}
@@ -91,17 +92,18 @@ export function LoginForm() {
               type="password"
               autoComplete="current-password"
               aria-invalid={!!fieldError('password')}
+              aria-describedby={fieldError('password') ? 'password-error' : undefined}
               required
             />
             {fieldError('password') ? (
-              <p className="font-heading text-xs font-semibold text-destructive">
+              <p id="password-error" className="font-heading text-xs font-semibold text-destructive">
                 ⚠ {fieldError('password')}
               </p>
             ) : null}
           </div>
         </CardContent>
 
-        <CardFooter className="mt-2 flex flex-col gap-3">
+        <CardFooter className="mt-2 flex flex-col gap-3 bg-transparent">
           <Button type="submit" className="w-full" size="lg" disabled={pending}>
             {pending ? m.auth_login_pending() : m.auth_login_submit()}
           </Button>

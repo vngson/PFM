@@ -14,20 +14,11 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import type { CurrencyTrend } from './chart-actions';
-import { getNumberLocale } from '@/lib/format';
+import { formatCurrency, formatCurrencyCompact, getNumberLocale } from '@/lib/format';
 import * as m from '@/paraglide/messages';
 
 interface MonthlyTrendLineProps {
   data: CurrencyTrend[];
-}
-
-function formatCurrencyCompact(amount: number, code: string): string {
-  if (amount === 0) return '0';
-  const abs = Math.abs(amount);
-  if (abs >= 1_000_000_000) return `${(amount / 1_000_000_000).toFixed(1)}t${code}`;
-  if (abs >= 1_000_000) return `${(amount / 1_000_000).toFixed(0)}tr${code}`;
-  if (abs >= 1_000) return `${(amount / 1_000).toFixed(0)}k${code}`;
-  return `${amount}${code}`;
 }
 
 export function MonthlyTrendLine({ data }: MonthlyTrendLineProps) {
@@ -48,7 +39,7 @@ export function MonthlyTrendLine({ data }: MonthlyTrendLineProps) {
               {series.code}
             </h3>
           ) : null}
-          <div className="h-48 w-full">
+          <div className="h-64 w-full sm:h-80">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={series.points}
@@ -56,7 +47,8 @@ export function MonthlyTrendLine({ data }: MonthlyTrendLineProps) {
               >
                 <CartesianGrid stroke="var(--border)" strokeDasharray="2 4" />
                 <XAxis
-                  dataKey="label"
+                  dataKey="month"
+                  tickFormatter={(month: string) => new Intl.DateTimeFormat(getNumberLocale(), { month: 'short' }).format(new Date(`${month}-01T00:00:00`))}
                   tick={{ fontSize: 11, fontWeight: 600 }}
                   stroke="var(--muted-foreground)"
                   tickLine={false}
@@ -79,9 +71,10 @@ export function MonthlyTrendLine({ data }: MonthlyTrendLineProps) {
                     fontSize: 12,
                   }}
                   formatter={(value, name) => [
-                    new Intl.NumberFormat(getNumberLocale()).format(Number(value)) + ' ' + series.code,
+                    formatCurrency(Number(value), series.code),
                     name === 'income' ? m.chart_legend_income() : name === 'expense' ? m.chart_legend_expense() : m.chart_legend_net(),
                   ]}
+                  labelFormatter={(month) => new Intl.DateTimeFormat(getNumberLocale(), { month: 'long', year: 'numeric' }).format(new Date(`${month}-01T00:00:00`))}
                   labelStyle={{ fontWeight: 700 }}
                 />
                 <Legend
