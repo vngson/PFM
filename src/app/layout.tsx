@@ -53,7 +53,7 @@ export default async function RootLayout({
   const htmlLang = await resolveHtmlLang();
   return (
     <html lang={htmlLang} className={fontClassName} suppressHydrationWarning>
-      <body className="min-h-full flex flex-col font-body">
+      <body className="perlora-app min-h-full flex flex-col font-body">
         <SkipLink />
         <ThemeProvider
           attribute="class"

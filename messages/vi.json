@@ -740,5 +740,8 @@
   "csv_txn_col_operation": "Mã nhóm",
   "csv_txn_col_operation_kind": "Loại nhóm",
   "csv_txn_col_operation_role": "Vai trò bút toán",
-  "transactions_operation_delete": "Xóa nhóm"
+  "transactions_operation_delete": "Xóa nhóm",
+  "dashboard_heritage_context": "HỆ SINH THÁI FAEDRA / TÀI CHÍNH CÁ NHÂN",
+  "dashboard_quick_entry": "Ghi giao dịch",
+  "quick_add_load_error": "Không tải được tài khoản và danh mục. Vui lòng thử lại."
 }

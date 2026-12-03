@@ -1,8 +1,9 @@
 'use client';
 
 // NavLinks: dùng usePathname để highlight link hiện tại.
+// Dynamic prefetch still runs proxy Auth/profile reads; load private routes on navigation.
 // Active state dùng nền vàng nhạt để giữ điều hướng dễ nhận biết.
-// Chỉ giữ 4 nav chính. Nav phụ (Danh mục, Định kỳ, Cài đặt) chuyển vào user dropdown.
+// Cùng một thanh điều hướng cho desktop và hàng thứ hai của mobile header.
 // Labels lấy từ Paraglide messages.
 // href buildLocalizedHref chèn /en prefix khi cần.
 // `vi` là baseLocale nên href tự nhiên là "/dashboard" (không prefix), `en` thành "/en/dashboard".
@@ -33,8 +34,7 @@ export function NavLinks() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Main" className="hidden flex-nowrap items-center gap-2 lg:flex">
-      {/* Ẩn <md — MobileNav bottom bar đã chứa nav chính. */}
+    <nav aria-label="Main" className="perlora-main-nav flex flex-nowrap items-center">
       {links.map((link) => {
         const Icon = link.icon;
         const localizedHref = buildLocalizedHref(link.href, getLocale());
@@ -42,9 +42,11 @@ export function NavLinks() {
         const isSoon = 'soon' in link && link.soon;
         return (
           <Link
+            prefetch={false}
             key={link.href}
             href={isSoon ? '#' : localizedHref}
             aria-disabled={isSoon}
+            aria-current={active ? 'page' : undefined}
             className={cn(
               'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 font-heading text-xs font-semibold transition-all active:shadow-none motion-safe:active:transition-none',
               active

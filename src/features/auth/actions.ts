@@ -20,7 +20,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { hashIp } from '@/lib/auth/hash-ip';
 import { buildLocalizedHref, getLocale } from '@/lib/i18n/locale-path';
 import { requestOtpSchema, verifyOtpSchema, loginSchema, requestPasswordResetSchema, verifyRecoveryOtpSchema, updatePasswordSchema } from './schema';
-import { deriveDefaultUsername } from './derive-default-username';
+import { ensureUserProfile } from './ensure-profile';
 import * as m from '@/paraglide/messages';
 
 // Sync with content/privacy/vi.md + content/privacy/en.md frontmatter.
@@ -157,31 +157,6 @@ export async function verifyOtpAction(
 }
 
 /**
- * Tìm username chưa bị chiếm. Retry tối đa 3 lần với suffix UUID hex 6 chars,
- * fallback `user_<uuid8>` nếu vẫn fail.
- */
-async function claimUniqueUsername(
-  supabase: SupabaseClient,
-  base: string,
-): Promise<string> {
-  const exists = async (u: string) => {
-    const { data } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('username', u)
-      .maybeSingle();
-    return !!data;
-  };
-  if (!(await exists(base))) return base;
-  for (let i = 0; i < 3; i++) {
-    const suffix = crypto.randomUUID().slice(0, 6).replace(/-/g, '');
-    const candidate = `${base.slice(0, 26)}_${suffix}`;
-    if (!(await exists(candidate))) return candidate;
-  }
-  return `user_${crypto.randomUUID().slice(0, 8).replace(/-/g, '')}`;
-}
-
-/**
  * Idempotent: insert profile (nếu chưa) + seed categories + insert consent.
  * Skip nếu user đã có profile row (re-login path).
  */
@@ -190,25 +165,8 @@ async function completeUserSignup(
   userId: string,
   email: string,
 ): Promise<void> {
-  const { data: existing } = await supabase
-    .from('profiles')
-    .select('id')
-    .eq('id', userId)
-    .maybeSingle();
-  if (existing) return;
-
-  const baseUsername = deriveDefaultUsername(email);
-  const username = await claimUniqueUsername(supabase, baseUsername);
-
-  const { error: profileError } = await supabase.from('profiles').insert({
-    id: userId,
-    username,
-    currency_code: 'VND',
-    locale: 'vi-VN',
-  });
-  if (profileError && !profileError.message.includes('duplicate key')) {
-    throw new Error(profileError.message);
-  }
+  const created = await ensureUserProfile(supabase, { id: userId, email });
+  if (!created) return;
 
   // Seed default categories qua RPC (idempotent — early-return nếu user đã có)
   const { error: seedError } = await supabase.rpc('seed_default_categories_for', {
@@ -241,7 +199,7 @@ async function completeUserSignup(
 
 /**
  * Login: đăng nhập bằng email + password.
- * Giữ nguyên — không đổi login flow.
+ * Repair a missing profile only after successful authentication; existing profiles are untouched.
  */
 export async function loginAction(
   _prev: ActionState,
@@ -267,7 +225,7 @@ export async function loginAction(
   const { email, password } = parsed.data;
   const supabase = await createClient();
 
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
@@ -280,6 +238,13 @@ export async function loginAction(
     }
     console.error('[login]', error.message);
     return { error: m.auth_err_invalid_credentials() };
+  }
+
+  if (!data.user) return { error: m.auth_err_invalid_credentials() };
+  try {
+    await ensureUserProfile(supabase, data.user);
+  } catch {
+    return { error: m.common_save_failed() };
   }
 
   revalidatePath('/', 'layout');

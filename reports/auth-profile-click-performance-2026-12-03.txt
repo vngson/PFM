@@ -1,0 +1,61 @@
+PERLORA - CLICK ĐẾN DỮ LIỆU SẴN SÀNG, 03/12/2026
+
+Thay đổi: khởi chạy getUser với Auth server sớm và đọc profile song song sau khi claims được xác minh.
+Kết quả Auth của chính request được ký HMAC phía server, ràng buộc cookie; render xác minh rồi dùng lại qua React cache trong cùng request.
+Header đầu vào từ trình duyệt luôn bị xóa. Matcher bao phủ cả route riêng tư có đuôi ảnh.
+Kết quả thiếu/sai chữ ký/khác cookie/quá hạn/không có khóa/metadata quá lớn: quay về getUser như trước.
+Dùng khóa private hiện có để ký với mục đích tách riêng; không dùng service-role để đọc dữ liệu ứng dụng.
+Không cache trạng thái user/profile giữa các request; không bỏ kiểm tra tài khoản đã xóa, refresh cookie hay RLS.
+
+Cách đo: cùng phiên đăng nhập Brave, production localhost:3456, hai vòng trước và hai vòng sau, 7 trang mỗi vòng.
+Bắt đầu tại document click capture của link thực tế, kết thúc khi route đúng, h1 đúng, hết skeleton/aria-busy và qua hai animation frame.
+Dashboard còn yêu cầu insight và các vùng biểu đồ có SVG. Không chờ hết animation trang trí.
+Thời gian mở menu, gọi công cụ, đọc accessibility tree, build và reload khởi tạo không tính vào số đo.
+Giữ nguyên cấu hình cache/prefetch giữa hai phiên bản. Bộ thu chỉ nhận tên route và số đo trên loopback, credentials omitted.
+Tất cả 28 lượt ready; không timeout. Mẫu nhỏ và mạng dao động: kết quả không phải cam kết hay mức cải thiện cố định.
+
+TỔNG HỢP (giây): Trang | trước lượt 1,2 | sau lượt 1,2 | TB trước -> sau
+dashboard | 1.218,1.383 | 1.141,1.150 | 1.300 -> 1.145
+transactions | 1.340,1.228 | 0.906,1.137 | 1.284 -> 1.021
+accounts | 1.302,0.657 | 0.717,0.785 | 0.979 -> 0.751
+budgets | 0.949,1.118 | 0.720,1.080 | 1.033 -> 0.900
+categories | 0.843,1.316 | 1.046,0.734 | 1.080 -> 0.890
+recurring | 2.262,0.808 | 0.755,0.642 | 1.535 -> 0.698
+settings | 1.075,1.028 | 0.699,0.633 | 1.051 -> 0.666
+Trung bình toàn bộ lượt: 1.180 -> 0.867 giây.
+
+Kiểm tra: 206 test + lint + TypeScript/production build. Integration production kiểm tra header giả, request ẩn danh, không lộ context nội bộ.
+Trace API sau tối ưu: 16 getUser calls = 14 lần click đo + 1 reload khởi tạo + 1 request integration. Không có Auth call thứ hai trong render.
+Các request Supabase được trace đều HTTP 200. Không sửa dữ liệu tài chính hay profile trong lần tối ưu này.
+
+BEFORE
+{"sequence":1,"page":"transactions","ms":1339.7,"dataDomMs":1293,"rscRequests":1,"rscMs":1238,"status":"ready","time":"2026-12-03T16:45:23.830Z"}
+{"sequence":2,"page":"accounts","ms":1301.5,"dataDomMs":1274.7,"rscRequests":1,"rscMs":1248,"status":"ready","time":"2026-12-03T16:45:43.865Z"}
+{"sequence":3,"page":"budgets","ms":948.9,"dataDomMs":917.4,"rscRequests":1,"rscMs":740,"status":"ready","time":"2026-12-03T16:45:51.593Z"}
+{"sequence":4,"page":"categories","ms":843.2,"dataDomMs":771.1,"rscRequests":1,"rscMs":713,"status":"ready","time":"2026-12-03T16:46:00.039Z"}
+{"sequence":5,"page":"recurring","ms":2261.6,"dataDomMs":2229.5,"rscRequests":1,"rscMs":2166,"status":"ready","time":"2026-12-03T16:46:13.112Z"}
+{"sequence":6,"page":"settings","ms":1074.5,"dataDomMs":1059.5,"rscRequests":1,"rscMs":1030,"status":"ready","time":"2026-12-03T16:46:25.697Z"}
+{"sequence":7,"page":"dashboard","ms":1217.9,"dataDomMs":1202,"rscRequests":1,"rscMs":882,"status":"ready","time":"2026-12-03T16:46:33.517Z"}
+{"sequence":8,"page":"transactions","ms":1228.4,"dataDomMs":1183.6,"rscRequests":1,"rscMs":1146,"status":"ready","time":"2026-12-03T16:46:49.678Z"}
+{"sequence":9,"page":"accounts","ms":657.2,"dataDomMs":638,"rscRequests":1,"rscMs":614,"status":"ready","time":"2026-12-03T16:46:57.144Z"}
+{"sequence":10,"page":"budgets","ms":1117.9,"dataDomMs":1096,"rscRequests":1,"rscMs":1094,"status":"ready","time":"2026-12-03T16:47:05.773Z"}
+{"sequence":11,"page":"categories","ms":1316.1,"dataDomMs":1262.9,"rscRequests":1,"rscMs":967,"status":"ready","time":"2026-12-03T16:47:17.957Z"}
+{"sequence":12,"page":"recurring","ms":808.2,"dataDomMs":777.9,"rscRequests":1,"rscMs":737,"status":"ready","time":"2026-12-03T16:47:29.400Z"}
+{"sequence":13,"page":"settings","ms":1028.1,"dataDomMs":1006,"rscRequests":1,"rscMs":982,"status":"ready","time":"2026-12-03T16:47:41.482Z"}
+{"sequence":14,"page":"dashboard","ms":1382.5,"dataDomMs":1379.3,"rscRequests":1,"rscMs":1178,"status":"ready","time":"2026-12-03T16:47:48.965Z"}
+
+AFTER
+{"sequence":1,"page":"transactions","ms":905.7,"dataDomMs":812.3,"rscRequests":1,"rscMs":727,"status":"ready","time":"2026-12-03T16:55:12.795Z"}
+{"sequence":2,"page":"accounts","ms":716.8,"dataDomMs":682.1,"rscRequests":1,"rscMs":496,"status":"ready","time":"2026-12-03T16:55:17.223Z"}
+{"sequence":3,"page":"budgets","ms":720.3,"dataDomMs":692,"rscRequests":1,"rscMs":623,"status":"ready","time":"2026-12-03T16:55:28.391Z"}
+{"sequence":4,"page":"categories","ms":1046.2,"dataDomMs":978,"rscRequests":1,"rscMs":892,"status":"ready","time":"2026-12-03T16:55:39.412Z"}
+{"sequence":5,"page":"recurring","ms":754.7,"dataDomMs":713.7,"rscRequests":1,"rscMs":661,"status":"ready","time":"2026-12-03T16:55:51.491Z"}
+{"sequence":6,"page":"settings","ms":699.3,"dataDomMs":676.6,"rscRequests":1,"rscMs":458,"status":"ready","time":"2026-12-03T16:56:04.328Z"}
+{"sequence":7,"page":"dashboard","ms":1140.6,"dataDomMs":1137.8,"rscRequests":1,"rscMs":855,"status":"ready","time":"2026-12-03T16:56:12.516Z"}
+{"sequence":8,"page":"transactions","ms":1136.5,"dataDomMs":1095.8,"rscRequests":1,"rscMs":1048,"status":"ready","time":"2026-12-03T16:56:38.456Z"}
+{"sequence":9,"page":"accounts","ms":785.5,"dataDomMs":727.8,"rscRequests":1,"rscMs":529,"status":"ready","time":"2026-12-03T16:56:46.680Z"}
+{"sequence":10,"page":"budgets","ms":1080.2,"dataDomMs":1057.2,"rscRequests":1,"rscMs":847,"status":"ready","time":"2026-12-03T16:56:55.685Z"}
+{"sequence":11,"page":"categories","ms":733.6,"dataDomMs":673.2,"rscRequests":1,"rscMs":548,"status":"ready","time":"2026-12-03T16:57:08.160Z"}
+{"sequence":12,"page":"recurring","ms":641.6,"dataDomMs":599.3,"rscRequests":1,"rscMs":535,"status":"ready","time":"2026-12-03T16:57:19.319Z"}
+{"sequence":13,"page":"settings","ms":633.5,"dataDomMs":612.3,"rscRequests":1,"rscMs":401,"status":"ready","time":"2026-12-03T16:57:31.921Z"}
+{"sequence":14,"page":"dashboard","ms":1149.7,"dataDomMs":1143.5,"rscRequests":1,"rscMs":604,"status":"ready","time":"2026-12-03T16:57:40.226Z"}

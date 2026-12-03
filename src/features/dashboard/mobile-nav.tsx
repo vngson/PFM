@@ -81,6 +81,7 @@ export function MobileNav() {
             const label = link.label();
             return (
               <Link
+                prefetch={false}
                 key={link.href}
                 href={localizedHref}
                 aria-current={active ? 'page' : undefined}
@@ -119,10 +120,7 @@ export function MobileNav() {
 }
 
 /**
- * QuickAddFab — nút + floating trên mobile, đặt hẳn ra ngoài MobileNav
- * (fixed bottom-right) để không che labels của 4 nav chính.
- * Wrapper `height: 100dvh` + `justify-end` + `bottom: 20` trên button
- * → FAB cách bottom visual viewport 5rem, ngay trên MobileNav.
+ * QuickAddFab — nút ghi nhanh ở góc dưới mobile; điều hướng nằm trên header.
  * pointer-events-none trên wrapper / auto trên button.
  */
 export function QuickAddFab() {
@@ -132,10 +130,7 @@ export function QuickAddFab() {
     setOpen(false);
   }
   return (
-    // Wrapper full visual viewport (100dvh). FAB absolute bottom-20 (cách đáy
-    // 5rem = 80px, ngay trên MobileNav cao ~64px) + safe-area-inset-bottom.
-    // Absolute (không flex) để bottom offset hoạt động độc lập với flex layout
-    // của wrapper. pointer-events-none wrapper / auto button.
+    // Theo visual viewport và chừa khoảng an toàn cho home indicator.
     <div
       className="pointer-events-none fixed inset-0 z-40 lg:hidden"
       style={{ height: '100dvh' }}
@@ -146,7 +141,7 @@ export function QuickAddFab() {
         aria-expanded={open}
         onClick={openQuickAdd}
         className="pointer-events-auto absolute right-4 inline-flex size-14 items-center justify-center rounded-2xl border border-primary bg-primary text-primary-foreground shadow-brutal transition-colors hover:bg-primary/90"
-        style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }}
+        style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
       >
         <Plus className="size-6" aria-hidden />
       </button>

@@ -20,6 +20,7 @@ import { getMonthSummary } from '@/features/transactions/actions';
 import { getAccountBalances, getCategoryBreakdown, getMonthlyTrend, getMonthComparison } from '@/features/dashboard/chart-actions';
 import { MonthPicker } from '@/features/transactions/month-picker';
 import { OnboardingWizard } from '@/features/onboarding/wizard';
+import { QuickEntryButton } from '@/features/dashboard/quick-entry-button';
 import { convertToVND } from '@/lib/fx';
 import { formatCurrency, formatMonthLabel } from '@/lib/format';
 import { buildLocalizedHref } from '@/lib/i18n/locale-path';
@@ -74,7 +75,7 @@ export default async function DashboardPage({
     ]);
 
   return (
-    <div className="space-y-8 px-4 py-6 md:px-6 md:py-8 lg:mx-auto lg:max-w-6xl">
+    <div className="perlora-dashboard space-y-8 px-4 py-6 md:px-6 md:py-8 lg:mx-auto lg:max-w-6xl">
       {/* Onboarding cho first-time user (0 accounts + 0 categories). */}
       <OnboardingWizard
         accounts={(fullAccounts ?? []) as never}
@@ -82,7 +83,8 @@ export default async function DashboardPage({
       />
 
       {/* Header */}
-      <div className="relative lg:pr-80">
+      <div className="perlora-welcome relative lg:pr-80">
+        <div className="perlora-eyebrow">{m.dashboard_heritage_context({}, { locale })}</div>
         <h1 className="font-heading text-3xl font-bold leading-tight tracking-tight">
           {m.greeting_hello({ name: profile?.full_name ?? profile?.username ?? m.greeting_fallback_name({}, { locale }) }, { locale })}
         </h1>
@@ -95,6 +97,7 @@ export default async function DashboardPage({
           </span>
         </p>
         <div aria-hidden="true" className="lac-birds-pattern pointer-events-none absolute -bottom-8 right-0 h-8 w-48 opacity-25 lg:bottom-auto lg:top-2 lg:h-20 lg:w-72 dark:opacity-20" />
+        <QuickEntryButton />
       </div>
 
       {/* MonthPicker: client wrapper toggle giữa loading skeleton và RSC content
@@ -128,18 +131,21 @@ export default async function DashboardPage({
         </h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Link
+            prefetch={false}
             href={buildLocalizedHref("/accounts", locale)}
             className="inline-flex h-12 items-center justify-between rounded-lg border border-border bg-background px-4 font-heading text-xs font-semibold transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal"
           >
             {m.dashboard_quick_accounts({}, { locale })} <ArrowRight className="size-4" />
           </Link>
           <Link
+            prefetch={false}
             href={buildLocalizedHref("/categories", locale)}
             className="inline-flex h-12 items-center justify-between rounded-lg border border-border bg-background px-4 font-heading text-xs font-semibold transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal"
           >
             {m.dashboard_quick_categories({}, { locale })} <ArrowRight className="size-4" />
           </Link>
           <Link
+            prefetch={false}
             href={buildLocalizedHref("/transactions", locale)}
             className="inline-flex h-12 items-center justify-between rounded-lg border border-border bg-background px-4 font-heading text-xs font-semibold transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal"
           >
@@ -149,6 +155,7 @@ export default async function DashboardPage({
             <ArrowRight className="size-4" />
           </Link>
           <Link
+            prefetch={false}
             href={buildLocalizedHref("/budgets", locale)}
             className="inline-flex h-12 items-center justify-between rounded-lg border border-border bg-background px-4 font-heading text-xs font-semibold transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal"
           >
@@ -216,7 +223,7 @@ async function DashboardMonthView({ month, balances, summary: summaryPromise, co
       {/* Stat cards */}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {/* Tổng số dư */}
-        <div className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-brutal">
+        <div className="perlora-balance rounded-xl border border-border bg-card p-6 text-card-foreground shadow-brutal">
           <div className="flex items-center justify-between border-b border-border pb-3">
             <h2 className="font-heading text-xs font-semibold">
               {m.dashboard_stat_balance({}, { locale })}
@@ -255,7 +262,7 @@ async function DashboardMonthView({ month, balances, summary: summaryPromise, co
         </div>
 
         {/* Thu chi theo tháng đang xem */}
-        <div className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-brutal">
+        <div className="perlora-cashflow rounded-xl border border-border bg-card p-6 text-card-foreground shadow-brutal">
           <div className="flex items-center justify-between border-b border-border pb-3">
             <h2 className="font-heading text-xs font-semibold">
               {m.dashboard_stat_monthly({ month: formatMonthLabel(month, locale) }, { locale })}
@@ -311,7 +318,7 @@ async function DashboardMonthView({ month, balances, summary: summaryPromise, co
           )}
         </div>
         {/* Categories */}
-        <div className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-brutal">
+        <div className="perlora-categories rounded-xl border border-border bg-card p-6 text-card-foreground shadow-brutal">
           <div className="flex items-center justify-between border-b border-border pb-3">
             <h2 className="font-heading text-xs font-semibold">
               {m.dashboard_stat_categories({}, { locale })}
@@ -344,10 +351,6 @@ async function DashboardMonthView({ month, balances, summary: summaryPromise, co
 
       </div>
 
-      <Suspense fallback={<SkeletonCard rows={3} />}>
-        <MonthInsights month={month} data={comparison} />
-      </Suspense>
-
       {/* Charts grid — stream với skeleton fallback */}
       <Suspense
         fallback={
@@ -360,6 +363,9 @@ async function DashboardMonthView({ month, balances, summary: summaryPromise, co
         }
       >
         <DashboardCharts y={y} m={monthNum} trend={trend} breakdown={breakdown} balances={balances} />
+      </Suspense>
+      <Suspense fallback={<SkeletonCard rows={3} />}>
+        <MonthInsights month={month} data={comparison} />
       </Suspense>
     </>
   );

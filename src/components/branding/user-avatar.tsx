@@ -69,7 +69,7 @@ export function UserAvatar({ email }: UserAvatarProps) {
               <DropdownMenuItem
                 key={link.href}
                 nativeButton={false}
-                render={<Link href={localizedHref} className="w-full" />}
+                render={<Link prefetch={false} href={localizedHref} className="w-full" />}
                 className={active ? 'bg-secondary/40' : undefined}
               >
                 <Icon className="size-4" /> {link.label()}

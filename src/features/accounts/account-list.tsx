@@ -149,6 +149,7 @@ export function AccountList({ accounts }: AccountListProps) {
               {/* Row 1 — identity: icon (48px) + name+badge (flex-1).
                   pr-12 chừa chỗ cho ⋮ absolute ở góc trên phải. */}
               <Link
+                prefetch={false}
                 href={buildLocalizedHref(`/accounts/${acc.id}`, getLocale())}
                 className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
@@ -196,6 +197,7 @@ export function AccountList({ accounts }: AccountListProps) {
                 <TableRow key={acc.id} className="group">
                   <TableCell>
                     <Link
+                      prefetch={false}
                       href={buildLocalizedHref(`/accounts/${acc.id}`, getLocale())}
                       className="flex items-center gap-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
@@ -212,6 +214,7 @@ export function AccountList({ accounts }: AccountListProps) {
                   </TableCell>
                   <TableCell>
                     <Link
+                      prefetch={false}
                       href={buildLocalizedHref(`/accounts/${acc.id}`, getLocale())}
                       className="inline-block focus-visible:ring-2 focus-visible:ring-ring"
                       aria-label={TYPE_LABELS[acc.type]()}
@@ -221,6 +224,7 @@ export function AccountList({ accounts }: AccountListProps) {
                   </TableCell>
                   <TableCell className="whitespace-normal text-right [overflow-wrap:anywhere] font-heading text-base font-bold">
                     <Link
+                      prefetch={false}
                       href={buildLocalizedHref(`/accounts/${acc.id}`, getLocale())}
                       className="block focus-visible:ring-2 focus-visible:ring-ring"
                     >

@@ -50,8 +50,8 @@ export function LoginForm() {
     <Card className="w-full">
       <CardHeader className="text-center">
         <BrandLogo
+          variant="auth"
           href={buildLocalizedHref('/login', getLocale())}
-          className="mx-auto mb-4 [&_img]:size-14 [&>span]:text-3xl"
         />
         <CardTitle className="text-3xl">{m.auth_login_title()}</CardTitle>
         <CardDescription>{m.auth_login_subtitle()}</CardDescription>

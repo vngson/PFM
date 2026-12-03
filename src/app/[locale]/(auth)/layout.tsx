@@ -13,7 +13,7 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div ref={trackFormViewport} className="relative flex min-h-dvh flex-1 items-center justify-center px-4 py-20 sm:px-6">
+    <div ref={trackFormViewport} className="perlora-auth relative flex min-h-dvh flex-1 items-center justify-center px-4 py-20 sm:px-6">
       {/* Locale switcher — fixed top-right, nằm trên layer decorative */}
       <div className="absolute top-3 right-3 z-20 sm:top-4 sm:right-4">
         <LanguageSwitcher />

@@ -20,6 +20,7 @@
 //    trong scripts/patch-paraglide-runtime.mjs để bypass Turbopack fragment).
 import { NextRequest, NextResponse } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
+import { authCookieBinding, REQUEST_USER_HEADER, signRequestUser } from '@/lib/supabase/request-user';
 import { paraglideMiddleware } from '@/paraglide/server';
 import { locales, type Locale } from '@/paraglide/runtime';
 
@@ -43,6 +44,8 @@ function resolvePreferredLocale(request: NextRequest): Locale {
 }
 
 export async function proxy(request: NextRequest) {
+  // Browser-provided identity hints are never trusted or forwarded.
+  request.headers.delete(REQUEST_USER_HEADER);
   // Detect locale từ URL prefix. Paraglide URL strategy cũng detect, nhưng ta
   // cần locale TRƯỚC khi build response headers/cookies.
   const url = new URL(request.url);
@@ -89,13 +92,34 @@ export async function proxy(request: NextRequest) {
   const fwdHeaders = new Headers(request.headers);
   fwdHeaders.set('x-paraglide-locale', localeValue);
 
+  const pathname = url.pathname;
+  const isAllowedPath = pathname.endsWith('/account-deleted') || pathname.endsWith('/login') ||
+    pathname.endsWith('/privacy') || pathname.endsWith('/terms') || pathname === '/';
+
   return paraglideMiddleware(request, async () => {
     // Supabase auth refresh trên ORIGINAL NextRequest (giữ .cookies extension).
     // Chạy SAU paraglide để AsyncLocalStorage còn active cho updateSession nếu
     // sau này cần đọc locale. Hiện updateSession không cần locale.
-    const { response: supabaseResponse, supabase, user } = await updateSession(request);
+    const session = await updateSession(request, !isAllowedPath && !!process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const { supabase, user } = session;
+    const readProfile = (id: string) => supabase.from('profiles').select('deleted_at').eq('id', id).single();
+    const [profileResult, verified] = await Promise.all([
+      !isAllowedPath && user ? readProfile(user.id) : Promise.resolve({ data: null }),
+      session.verifiedUser,
+    ]);
+    let profile = profileResult.data;
+    const verifiedUser = verified && !verified.error ? verified.data.user : null;
+    if (!isAllowedPath && verifiedUser && verifiedUser.id !== user?.id) {
+      // A changed identity must have its own fresh profile gate before it can reach the page.
+      profile = (await readProfile(verifiedUser.id)).data;
+    }
+    const supabaseResponse = session.response;
     // updateSession có thể refresh/xóa cookie; downstream phải nhận cùng phiên mới.
     fwdHeaders.set('cookie', request.headers.get('cookie') ?? '');
+    if (verifiedUser) {
+      const context = signRequestUser(verifiedUser, authCookieBinding(request.cookies.getAll()));
+      if (context) fwdHeaders.set(REQUEST_USER_HEADER, context);
+    }
 
     // Build NextResponse với custom request headers (forward upstream) + keep
     // supabase response cookies (auth refresh).
@@ -117,29 +141,12 @@ export async function proxy(request: NextRequest) {
 
     // PDPD: nếu user đã soft-delete (deleted_at != null),
     // redirect tới /account-deleted. Ngoại trừ trang đó + /login + /privacy + /terms.
-    const pathname = url.pathname;
-    const isAllowedPath =
-      pathname.endsWith('/account-deleted') ||
-      pathname.endsWith('/login') ||
-      pathname.endsWith('/privacy') ||
-      pathname.endsWith('/terms') ||
-      pathname === '/';
-
-    if (!isAllowedPath) {
-      if (user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('deleted_at')
-          .eq('id', user.id)
-          .single();
-        if (profile?.deleted_at) {
-          const redirectResponse = NextResponse.redirect(
-            new URL(`/${localeValue}/account-deleted`, request.url),
-          );
-          for (const cookie of response.cookies.getAll()) redirectResponse.cookies.set(cookie);
-          return redirectResponse;
-        }
-      }
+    if (!isAllowedPath && profile?.deleted_at) {
+      const redirectResponse = NextResponse.redirect(
+        new URL(`/${localeValue}/account-deleted`, request.url),
+      );
+      for (const cookie of response.cookies.getAll()) redirectResponse.cookies.set(cookie);
+      return redirectResponse;
     }
 
     return response;
@@ -153,8 +160,8 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico, robots.txt, sitemap.xml
-     * - ảnh có extension (svg, png, jpg, jpeg, gif, webp)
+     * - public images at the root; nested private routes must always strip identity headers
      */
-    '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|[^/]+\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };

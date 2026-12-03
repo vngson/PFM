@@ -1,0 +1,148 @@
+/* Perlora · Faedra heritage system. Original app logic remains intact. */
+
+
+body{background:var(--background);color:var(--foreground);font-size:14px}
+.perlora-app{font-variant-numeric:tabular-nums}
+.perlora-app h1{font-family:Georgia,'Times New Roman',serif;letter-spacing:-.035em;font-weight:600;line-height:1.15}
+.perlora-app h2:not(.text-xs),[data-slot=card-title]{letter-spacing:-.02em}
+.perlora-app h2.text-xs{font-size:12px;font-weight:600;letter-spacing:.01em}
+.perlora-app .font-heading{font-variant-numeric:tabular-nums}
+.perlora-app :is(button,a,input,select,textarea){-webkit-tap-highlight-color:transparent}
+:where(button,a,input,select,textarea):focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+button:not(:disabled),a{cursor:pointer}
+.perlora-app [data-slot=button]{box-shadow:none;border-radius:8px;font-weight:550}
+.perlora-app [data-slot=card],#main-content .rounded-xl.border.bg-card{border-radius:14px;box-shadow:var(--shadow-brutal)}
+.perlora-app [data-slot=card-footer]{background:transparent}
+.perlora-app [data-slot=input],.perlora-app [data-slot=select-trigger]{border-radius:8px}
+.perlora-app table{font-size:13px}.perlora-app table th{font-size:11px;color:var(--muted-foreground);font-weight:600}.perlora-app table td{padding-block:12px}
+.perlora-app .dong-son-pattern,.perlora-app .lac-birds-pattern{background-color:var(--heritage-gold)}
+/* Desktop header is a single horizontal navigation, with two rows on narrow viewports. */
+.perlora-topbar{position:sticky;top:0;z-index:35;background:var(--heritage-top);color:var(--heritage-top-ink);border-bottom:1px solid #bd934a90;box-shadow:0 3px 12px #3d170f19}
+.perlora-topbar-inner{max-width:1344px!important;min-height:76px;gap:24px!important;padding-block:12px}
+.perlora-topbar .perlora-brand>span{color:#fff3db;font-size:28px;letter-spacing:-.055em;font-weight:normal}
+.perlora-brand>img{object-fit:contain;width:48px;height:48px;border:1px solid #d8b77e;border-radius:10px;box-shadow:none}
+.perlora-topbar .perlora-brand{gap:10px}.perlora-topbar .perlora-brand:focus-visible{outline-color:#eac98d}
+.perlora-nav-group{min-width:0;gap:28px!important}
+.perlora-main-nav{display:flex;align-items:center;gap:3px!important}
+.perlora-main-nav>a{background:transparent;color:#f5ddc8;border:1px solid transparent;box-shadow:none;min-height:42px;padding:0 13px;border-radius:8px;white-space:nowrap;font-size:12px;font-weight:500;position:relative}
+.perlora-main-nav>a svg{color:#e7be82;stroke-width:1.65}
+.perlora-main-nav>a:hover{background:#ffffff13;color:#fffaf1;box-shadow:none}
+.perlora-main-nav>a[aria-current=page]{background:#ffffff19;color:#fff9ed;border-color:#e8bc7455;font-weight:600}
+.perlora-main-nav>a[aria-current=page]:after{content:'';position:absolute;bottom:-2px;left:13px;right:13px;height:2px;background:#eac98d;border-radius:2px}
+.perlora-main-nav>a:focus-visible,.perlora-topbar button:focus-visible{outline-color:#eac98d}
+.perlora-actions{flex-shrink:0;gap:8px!important}
+.perlora-actions>button{color:#fff1dd;background:transparent;border:1px solid transparent;box-shadow:none;min-height:36px}
+.perlora-actions>button:hover{background:#ffffff17;color:#fff9ed;box-shadow:none}
+.perlora-actions>button:first-child{border-color:#f1d8ae44}
+.perlora-actions>button kbd{background:#ffffff12;border-color:#f1d8ae44;color:#f7dfb7}
+.perlora-actions>button.rounded-full{border-color:#f1d8ae88;background:#f5e5ce}.perlora-actions>button.rounded-full>span{background:#f5e5ce;color:#81231e}
+.perlora-topbar .dong-son-pattern{opacity:.16!important;background-color:#e9c486}
+/* Original mobile bottom navigation is hidden; the same navigation is now in the top bar. */
+
+#main-content>.lg\:max-w-6xl{max-width:1344px!important}
+.perlora-dashboard{padding-top:28px!important;max-width:1344px!important}
+.perlora-welcome{position:relative;isolation:isolate;overflow:hidden;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px 30px!important;min-height:146px;box-shadow:var(--shadow-brutal)}
+.perlora-welcome:after{content:'';position:absolute;left:0;top:22px;bottom:22px;width:3px;background:var(--heritage-gold);border-radius:0 3px 3px 0}
+.perlora-welcome h1{font-size:clamp(25px,3vw,37px);color:var(--foreground);max-width:80%}
+.perlora-welcome p{position:relative;z-index:1;line-height:1.7;font-size:12px}
+.perlora-eyebrow{font-size:10px;color:var(--accent-foreground);font-weight:600;letter-spacing:.12em;margin-bottom:9px}
+.perlora-welcome .lac-birds-pattern{top:12px;right:20px;width:280px;height:100px;opacity:.20;z-index:-1}
+.perlora-dashboard>div.space-y-4{display:flex;flex-direction:column;gap:18px}
+.perlora-dashboard>div.space-y-4>*{margin:0!important}
+.perlora-dashboard>div.space-y-4>div[role=group]{align-self:flex-end;border-radius:8px}
+.perlora-balance,.perlora-cashflow,.perlora-categories{position:relative;overflow:hidden;min-height:174px;padding:23px!important}
+#main-content .perlora-balance{background:var(--heritage-balance);color:var(--heritage-ivory);border-color:#a64f35;box-shadow:0 5px 15px #81231e1c;isolation:isolate}
+.perlora-balance:after{content:'';position:absolute;inset:auto -45px -95px auto;width:210px;height:210px;border-radius:50%;border:1px solid #e4bd784d;box-shadow:0 0 0 12px #e4bd7814,0 0 0 24px #e4bd7810,0 0 0 37px #e4bd7810;z-index:-1;pointer-events:none}
+.perlora-balance .text-muted-foreground,.perlora-balance .text-foreground{color:#f5d8b5!important}
+.perlora-balance .border-border{border-color:#f1d2a44d}
+.perlora-balance .bg-secondary{background:#ffffff16;color:#f5d59a}
+.perlora-balance h2,.perlora-cashflow h2,.perlora-categories h2{font-size:12px!important;letter-spacing:.01em}
+.perlora-cashflow .bg-secondary{color:var(--income);background:color-mix(in srgb,var(--income) 10%,var(--card));border:0}
+.perlora-categories .bg-accent{border:0}
+.perlora-balance p.text-3xl,.perlora-cashflow p.text-2xl{font-weight:600;letter-spacing:-.04em}
+.perlora-dashboard .text-4xl{letter-spacing:-.04em}
+.perlora-auth{background:var(--background)}
+.perlora-auth [data-slot=card]{border-top:3px solid var(--heritage-gold);box-shadow:var(--shadow-brutal-lg)!important;padding:30px!important}
+.perlora-auth [data-slot=card-title]{font-family:Georgia,'Times New Roman',serif;font-weight:600;font-size:30px;letter-spacing:-.035em}
+.perlora-auth .perlora-brand>span{color:var(--accent-foreground)}
+footer{background:var(--card)}
+@media(max-width:1023px){
+ .perlora-topbar-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px!important;padding:10px 16px 8px!important;min-height:0}
+ .perlora-nav-group{display:contents}
+ .perlora-brand{grid-column:1;grid-row:1;justify-self:start}
+ .perlora-topbar .perlora-brand>span{font-size:26px}
+ .perlora-brand>img{width:40px;height:40px}
+ .perlora-actions{grid-column:2;grid-row:1;gap:2px!important}
+ .perlora-main-nav{grid-column:1/-1;grid-row:2;display:flex!important;overflow:auto;scrollbar-width:none;gap:4px!important;padding:2px 0 4px;width:100%;justify-content:space-between}
+ .perlora-main-nav>a{flex:1;justify-content:center;padding:0 10px;min-height:40px}
+ .perlora-main-nav>a:after{bottom:0!important}
+ .perlora-shell{padding-bottom:calc(4.5rem + env(safe-area-inset-bottom))!important}
+ .perlora-dashboard{padding-top:18px!important}
+ .perlora-welcome{padding:20px!important;min-height:0}
+ .perlora-welcome h1{max-width:100%;font-size:28px}
+ .perlora-welcome .lac-birds-pattern{opacity:.10;width:150px;right:0;top:20px}
+}
+@media(max-width:480px){
+ .perlora-topbar-inner{padding-inline:12px!important}
+ .perlora-topbar .perlora-brand>span{font-size:24px}
+ .perlora-main-nav>a{flex:1 0 auto;gap:4px;padding:0 8px;font-size:10px;min-height:40px}
+ .perlora-main-nav>a svg{width:14px;height:14px}
+ .perlora-actions>button{min-width:30px;max-width:36px;padding:0;min-height:34px}
+ .perlora-actions>button.rounded-full{width:34px;height:34px}
+ .perlora-welcome h1{font-size:27px;overflow-wrap:anywhere}
+ .perlora-eyebrow{font-size:9px;letter-spacing:.08em}
+ .perlora-dashboard{padding-inline:12px!important}
+ .perlora-balance,.perlora-cashflow,.perlora-categories{min-height:0;padding:19px!important}
+ .perlora-dashboard>div.space-y-4>div[role=group]{align-self:stretch;justify-content:space-between}
+ .perlora-auth [data-slot=card]{padding:22px!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.perlora-quick-entry{position:absolute;right:28px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:8px;padding:12px 17px;color:var(--primary-foreground);background:var(--primary);border-radius:9px;font-size:13px;font-weight:600;box-shadow:0 2px 6px #81231e1c;transition:background .18s,transform .18s}.perlora-quick-entry:hover{filter:brightness(.94)}
+.perlora-welcome .lac-birds-pattern{right:195px;width:240px;opacity:.14}.perlora-welcome{min-height:125px;padding-block:22px!important}.perlora-dashboard{--spacing:.25rem}.perlora-dashboard>div.space-y-4{gap:14px}.perlora-dashboard>div.space-y-4>div[role=group]{margin-top:-10px!important}.perlora-balance,.perlora-cashflow,.perlora-categories{min-height:155px;padding:20px!important}.perlora-dashboard .grid.gap-5{gap:16px}.perlora-topbar .dong-son-pattern{opacity:.10!important}
+@media(max-width:1023px){.perlora-quick-entry{display:none}.perlora-welcome{min-height:0}.perlora-welcome .lac-birds-pattern{right:0}.perlora-dashboard>div.space-y-4>div[role=group]{margin-top:0!important}.perlora-balance,.perlora-cashflow,.perlora-categories{min-height:0}}
+
+
+/* Full original brand lockup, separated from the functional title. */
+.perlora-auth .perlora-auth-lockup{display:block;align-self:center;width:172px;margin:0 auto 10px;border-radius:6px;line-height:0}
+.perlora-auth .perlora-auth-lockup img{display:block;width:100%;height:auto;object-fit:contain;mix-blend-mode:multiply}
+.perlora-auth [data-slot=card-title]{font-family:var(--font-body),Arial,sans-serif;font-size:25px;font-weight:600;line-height:1.4;letter-spacing:-.035em}
+.perlora-auth [data-slot=card-description]{font-family:var(--font-body),Arial,sans-serif;font-size:13px;line-height:1.65;letter-spacing:0}
+.perlora-auth [data-slot=card-header]{text-align:center;justify-items:center;row-gap:6px}
+.dark .perlora-auth .perlora-auth-lockup img{mix-blend-mode:normal;border-radius:8px;background:#fffdfa}
+@media(max-width:640px){.perlora-auth .perlora-auth-lockup{width:148px;margin-bottom:8px}.perlora-auth [data-slot=card-title]{font-size:23px}.perlora-auth{padding-block:60px!important}}
+
+
+/* Native wordmark from the brand artwork, not a substitute font. */
+.perlora-topbar {background:#fffdfa;color:#392923;border-bottom:1px solid #e3d4bd;box-shadow:0 2px 10px #54332209}
+.perlora-topbar-inner{min-height:72px;padding-block:10px}
+.perlora-topbar .perlora-brand,header .perlora-brand{gap:7px;align-items:center;flex-shrink:0}
+header .perlora-brand>img{border:0;border-radius:0;padding:0;box-shadow:none;background:transparent;mix-blend-mode:multiply;object-fit:contain;display:block;flex:none}
+header .perlora-brand>img.perlora-header-emblem{width:46px;height:46px}
+header .perlora-brand>img.perlora-header-wordmark{width:113px;height:auto}
+.perlora-nav-group{gap:25px!important;flex-shrink:1!important}
+.perlora-main-nav>a{color:#66554a;font-size:12px;padding-inline:11px}
+.perlora-main-nav>a svg{color:#94703d}
+.perlora-main-nav>a:hover{background:#f6efe5;color:#81231e}
+.perlora-main-nav>a[aria-current=page]{background:#f9ece6;color:#9c2d23;border-color:#eddbcd}
+.perlora-main-nav>a[aria-current=page] svg{color:#a32c24}
+.perlora-main-nav>a[aria-current=page]:after{background:#a32c24;bottom:-2px}
+.perlora-actions>button{color:#735a45;background:transparent;border-color:transparent}
+.perlora-actions>button:hover{background:#f6efe5;color:#81231e}
+.perlora-actions>button:first-child{border-color:#e4d5c2}
+.perlora-actions>button kbd{background:#f5eee4;border-color:#e8dac8;color:#79604a}
+.perlora-actions>button.rounded-full{border-color:#e3c89e;background:#f3e5ce}
+.perlora-topbar .dong-son-pattern{opacity:.07!important;background-color:#bd934a}
+.perlora-topbar .perlora-brand:focus-visible,.perlora-main-nav>a:focus-visible,.perlora-topbar button:focus-visible{outline-color:#a32c24}
+.dark .perlora-topbar{background:#251b17;color:#f7e7d3;border-color:#53372b}
+.dark header .perlora-brand>img{mix-blend-mode:normal;border-radius:0}
+.dark header .perlora-brand{background:#fffdfa;border-radius:8px;padding:4px 7px}
+.dark .perlora-main-nav>a,.dark .perlora-actions>button{color:#e1cdb8}
+.dark .perlora-main-nav>a svg{color:#d3ac75}
+.dark .perlora-main-nav>a:hover,.dark .perlora-actions>button:hover{background:#48312a;color:#fff0db}
+.dark .perlora-main-nav>a[aria-current=page]{background:#58302a;color:#ffded0;border-color:#75443a}
+.dark .perlora-main-nav>a[aria-current=page] svg{color:#f0af99}
+.dark .perlora-actions>button:first-child{border-color:#64483a}
+.dark .perlora-actions>button kbd{background:#412d25;border-color:#64483a;color:#e2cbb1}
+@media(max-width:1023px){.perlora-topbar-inner{min-height:0}.perlora-topbar .perlora-brand{gap:5px}header .perlora-brand>img.perlora-header-emblem{width:39px;height:39px}header .perlora-brand>img.perlora-header-wordmark{width:96px}.perlora-main-nav>a{padding-inline:9px}}
+@media(max-width:480px){.perlora-main-nav>a{padding-inline:7px;font-size:10px}.dark header .perlora-brand{padding:3px 5px}}

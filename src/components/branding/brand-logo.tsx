@@ -6,33 +6,32 @@ import { cn } from '@/lib/utils';
 interface BrandLogoProps {
   href?: string;
   className?: string;
+  variant?: 'header' | 'auth';
 }
 
 // Perlora mark + wordmark — dùng chung ở header và auth pages.
 // Default href qua buildLocalizedHref để theo locale hiện tại.
-export function BrandLogo({ href, className }: BrandLogoProps) {
+export function BrandLogo({ href, className, variant = 'header' }: BrandLogoProps) {
   // Re-eval mỗi render → đồng bộ với locale hiện tại (SSR + client URL strategy).
   const resolvedHref = href ?? buildLocalizedHref('/dashboard', getLocale());
   return (
     <Link
+      prefetch={false}
       href={resolvedHref}
       className={cn(
-        'inline-flex shrink-0 items-center gap-2.5 rounded-md whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring',
+        variant === 'auth' ? 'perlora-auth-lockup' : 'perlora-brand inline-flex shrink-0 items-center rounded-md whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring',
         className,
       )}
       aria-label="Perlora"
     >
-      <Image
-        src="/perlora-logo.png"
-        alt=""
-        width={56}
-        height={56}
-        className="inline-block size-10 rounded-lg bg-[#fffdfa] p-0.5 ring-1 ring-border"
-        priority
-      />
-      <span className="font-serif text-xl font-bold leading-none tracking-tight text-foreground sm:text-2xl">
-        Perlora
-      </span>
+      {variant === 'auth' ? (
+        <Image src="/perlora-lockup.webp" alt="" width={440} height={440} priority />
+      ) : (
+        <>
+          <Image src="/perlora-emblem.webp" alt="" width={192} height={185} className="perlora-header-emblem" priority />
+          <Image src="/perlora-wordmark.webp" alt="" width={440} height={132} className="perlora-header-wordmark" priority />
+        </>
+      )}
     </Link>
   );
 }

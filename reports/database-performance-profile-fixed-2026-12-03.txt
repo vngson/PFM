@@ -1,0 +1,100 @@
+PERLORA - ĐO LẠI SAU SỬA PROFILE THIẾU, 03/12/2026
+
+Migration 0012 đã áp dụng trên Supabase qua Brave: chỉ bổ sung profile còn thiếu cho Auth user đã xác minh và đang có tài khoản tài chính.
+Không ghi đè profile cũ; không sửa bút toán, số dư, consent, Auth session, quyền hay policy RLS.
+Kiểm tra dưới quyền authenticated: 1 profile chính mình, 0 profile người khác; profile hoạt động và username đúng format.
+Dấu kiểm tra toàn bộ policy public trước/sau không đổi.
+
+Sửa mã ứng dụng: login dùng user từ phản hồi Auth server để tạo profile còn thiếu qua client chịu RLS.
+Profile hiện có không cập nhật, không phục hồi profile bị xóa mềm. Không thêm lần kiểm tra profile vào điều hướng.
+Đăng ký vẫn seed danh mục và ghi consent như trước; sửa retry username trùng theo lỗi 23505, không dò profile người khác.
+Giới hạn username 32 ký tự được giữ cả khi thêm hậu tố; lỗi lookup/insert không bị xem là tạo profile thành công.
+Không có bằng chứng rằng username trùng gây ra dữ liệu thiếu ở tài khoản hiện tại; đây là lỗi tiềm ẩn được sửa cùng đường tạo profile.
+
+Đo hai lượt trên đúng phiên Brave và production localhost:3456. Giữ tắt tải trước các trang riêng tư như bản trước.
+Tất cả request trong hai lượt trả HTTP 200; không còn 406.
+Thời gian bên dưới là từ ứng dụng gọi API Supabase đến khi nhận header phản hồi, gồm mạng và xử lý dịch vụ.
+Đây không phải thời gian click đến paint trên browser hoặc thời gian SQL riêng. Các truy vấn data chạy song song.
+Request đầu có tải JWKS 1246 ms sau khi khởi động server. Mẫu nhỏ và mạng dao động: không suy ra phần trăm cải thiện.
+
+TÓM TẮT (ms): Trang | profile lượt 1,2 | Auth lượt 1,2 | data min-max
+dashboard | 337,297 | 558,225 | 134-511
+transactions | 616,240 | 419,338 | 137-875
+accounts | 285,872 | 631,582 | 110-133
+budgets | 228,345 | 254,211 | 115-339
+categories | 1579,582 | 590,224 | 140-209
+recurring | 341,360 | 238,378 | 108-304
+settings | 445,533 | 272,556 | 106-128
+
+CHI TIẾT TỪNG REQUEST:
+proxy:/vi/transactions | /auth/v1/.well-known/jwks.json | select= | 1246 ms | HTTP 200
+proxy:/vi/transactions | /rest/v1/profiles | select=deleted_at | 616 ms | HTTP 200
+render:/vi/transactions | /auth/v1/user | select= | 419 ms | HTTP 200
+render:/vi/transactions | /rest/v1/rpc/get_month_totals | select= | 350 ms | HTTP 200
+render:/vi/transactions | /rest/v1/transactions | select=*,account:accounts!inner(id,name,currency_code,color,icon_name),category:categories(id,name,icon_name,color,type) | 355 ms | HTTP 200
+render:/vi/transactions | /rest/v1/accounts | select=id,name,type,currency_code,color,icon_name,current_balance,is_archived | 517 ms | HTTP 200
+render:/vi/transactions | /rest/v1/categories | select=id,name,type,icon_name,color,withdrawal_fee | 523 ms | HTTP 200
+proxy:/vi/dashboard | /rest/v1/profiles | select=deleted_at | 337 ms | HTTP 200
+render:/vi/dashboard | /auth/v1/user | select= | 558 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/profiles | select=username,full_name,currency_code | 134 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/accounts | select=id,name,type,currency_code,color,icon_name,current_balance,is_archived | 157 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_month_totals | select= | 227 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_income_expense_trend | select= | 243 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/categories | select=id,name,type,icon_name,color,withdrawal_fee | 250 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_month_comparison | select= | 264 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_category_spending | select= | 301 ms | HTTP 200
+proxy:/vi/accounts | /rest/v1/profiles | select=deleted_at | 285 ms | HTTP 200
+render:/vi/accounts | /auth/v1/user | select= | 631 ms | HTTP 200
+render:/vi/accounts | /rest/v1/accounts | select=* | 133 ms | HTTP 200
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 228 ms | HTTP 200
+render:/vi/budgets | /auth/v1/user | select= | 254 ms | HTTP 200
+render:/vi/budgets | /rest/v1/rpc/get_category_spending | select= | 124 ms | HTTP 200
+render:/vi/budgets | /rest/v1/budgets | select=*,category:categories(id,name,icon_name,color,type) | 132 ms | HTTP 200
+render:/vi/budgets | /rest/v1/categories | select=id,name,icon_name,color,type | 237 ms | HTTP 200
+proxy:/vi/categories | /rest/v1/profiles | select=deleted_at | 1579 ms | HTTP 200
+render:/vi/categories | /auth/v1/user | select= | 590 ms | HTTP 200
+render:/vi/categories | /rest/v1/categories | select=*,transactions(count),budgets(count),recurring_transactions(count) | 209 ms | HTTP 200
+proxy:/vi/recurring | /rest/v1/profiles | select=deleted_at | 341 ms | HTTP 200
+render:/vi/recurring | /auth/v1/user | select= | 238 ms | HTTP 200
+render:/vi/recurring | /rest/v1/accounts | select=id,name,type,currency_code,color,icon_name,current_balance,is_archived | 121 ms | HTTP 200
+render:/vi/recurring | /rest/v1/categories | select=id,name,type,icon_name,color,withdrawal_fee | 207 ms | HTTP 200
+render:/vi/recurring | /rest/v1/recurring_transactions | select=*,account:accounts(id,name,currency_code,color,icon_name),category:categories(id,name,icon_name,color,type) | 304 ms | HTTP 200
+proxy:/vi/settings | /rest/v1/profiles | select=deleted_at | 445 ms | HTTP 200
+render:/vi/settings | /auth/v1/user | select= | 272 ms | HTTP 200
+render:/vi/settings | /rest/v1/profiles | select=username,full_name,currency_code,locale | 128 ms | HTTP 200
+proxy:/vi/transactions | /rest/v1/profiles | select=deleted_at | 240 ms | HTTP 200
+render:/vi/transactions | /auth/v1/user | select= | 338 ms | HTTP 200
+render:/vi/transactions | /rest/v1/transactions | select=*,account:accounts!inner(id,name,currency_code,color,icon_name),category:categories(id,name,icon_name,color,type) | 137 ms | HTTP 200
+render:/vi/transactions | /rest/v1/rpc/get_month_totals | select= | 156 ms | HTTP 200
+render:/vi/transactions | /rest/v1/categories | select=id,name,type,icon_name,color,withdrawal_fee | 213 ms | HTTP 200
+render:/vi/transactions | /rest/v1/accounts | select=id,name,type,currency_code,color,icon_name,current_balance,is_archived | 875 ms | HTTP 200
+proxy:/vi/accounts | /rest/v1/profiles | select=deleted_at | 872 ms | HTTP 200
+render:/vi/accounts | /auth/v1/user | select= | 582 ms | HTTP 200
+render:/vi/accounts | /rest/v1/accounts | select=* | 110 ms | HTTP 200
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 345 ms | HTTP 200
+render:/vi/budgets | /auth/v1/user | select= | 211 ms | HTTP 200
+render:/vi/budgets | /rest/v1/rpc/get_category_spending | select= | 115 ms | HTTP 200
+render:/vi/budgets | /rest/v1/budgets | select=*,category:categories(id,name,icon_name,color,type) | 124 ms | HTTP 200
+render:/vi/budgets | /rest/v1/categories | select=id,name,icon_name,color,type | 339 ms | HTTP 200
+proxy:/vi/categories | /rest/v1/profiles | select=deleted_at | 582 ms | HTTP 200
+render:/vi/categories | /auth/v1/user | select= | 224 ms | HTTP 200
+render:/vi/categories | /rest/v1/categories | select=*,transactions(count),budgets(count),recurring_transactions(count) | 140 ms | HTTP 200
+proxy:/vi/recurring | /rest/v1/profiles | select=deleted_at | 360 ms | HTTP 200
+render:/vi/recurring | /auth/v1/user | select= | 378 ms | HTTP 200
+render:/vi/recurring | /rest/v1/accounts | select=id,name,type,currency_code,color,icon_name,current_balance,is_archived | 108 ms | HTTP 200
+render:/vi/recurring | /rest/v1/categories | select=id,name,type,icon_name,color,withdrawal_fee | 166 ms | HTTP 200
+render:/vi/recurring | /rest/v1/recurring_transactions | select=*,account:accounts(id,name,currency_code,color,icon_name),category:categories(id,name,icon_name,color,type) | 220 ms | HTTP 200
+proxy:/vi/settings | /rest/v1/profiles | select=deleted_at | 533 ms | HTTP 200
+render:/vi/settings | /auth/v1/user | select= | 556 ms | HTTP 200
+render:/vi/settings | /rest/v1/profiles | select=username,full_name,currency_code,locale | 106 ms | HTTP 200
+proxy:/vi/dashboard | /rest/v1/profiles | select=deleted_at | 297 ms | HTTP 200
+render:/vi/dashboard | /auth/v1/user | select= | 225 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/profiles | select=username,full_name,currency_code | 160 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_month_totals | select= | 221 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_income_expense_trend | select= | 257 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/categories | select=id,name,type,icon_name,color,withdrawal_fee | 264 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_month_comparison | select= | 294 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_category_spending | select= | 470 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/accounts | select=id,name,type,currency_code,color,icon_name,current_balance,is_archived | 511 ms | HTTP 200
+
+KIỂM TRA: 183 test qua, gồm 12 test mới cho sửa profile và luồng Auth/signup. Lint phần sửa qua. Bộ đo tạm đã gỡ. Không thử xóa tài khoản thật hoặc tạo tài khoản thật để test đăng ký.

@@ -740,5 +740,8 @@
   "csv_txn_col_operation": "Operation ID",
   "csv_txn_col_operation_kind": "Operation kind",
   "csv_txn_col_operation_role": "Entry role",
-  "transactions_operation_delete": "Delete group"
+  "transactions_operation_delete": "Delete group",
+  "dashboard_heritage_context": "FAEDRA ECOSYSTEM / PERSONAL FINANCE",
+  "dashboard_quick_entry": "Record transaction",
+  "quick_add_load_error": "Could not load accounts and categories. Please try again."
 }

@@ -77,6 +77,7 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
       {/* Month switcher */}
       <div className="flex items-center justify-center gap-2">
         <Link
+          prefetch={false}
           href={buildLocalizedHref(`/budgets?month=${prev}`, locale)}
           className="inline-flex size-10 items-center justify-center rounded-lg border border-border bg-background shadow-brutal-sm transition-all hover:bg-secondary hover:shadow-brutal"
           aria-label={m.budgets_prev_aria({}, { locale })}
@@ -87,6 +88,7 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
           {monthLabel}
         </div>
         <Link
+          prefetch={false}
           href={buildLocalizedHref(`/budgets?month=${next}`, locale)}
           className="inline-flex size-10 items-center justify-center rounded-lg border border-border bg-background shadow-brutal-sm transition-all hover:bg-secondary hover:shadow-brutal"
           aria-label={m.budgets_next_aria({}, { locale })}

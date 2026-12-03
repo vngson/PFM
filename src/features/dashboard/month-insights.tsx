@@ -32,7 +32,7 @@ export async function MonthInsights({ month, data }: { month: string; data?: Ret
               const delta = amount.delta === 0 ? m.insights_unchanged({}, { locale }) : amount.delta > 0
                 ? m.insights_increased({ amount: formatCurrency(amount.delta, comparison.currency, locale) }, { locale })
                 : m.insights_decreased({ amount: formatCurrency(-amount.delta, comparison.currency, locale) }, { locale });
-              return <Link key={type} href={href(comparison.currency, type)} className="flex items-start justify-between gap-3 border-b border-border pb-3 underline-offset-4 hover:underline">
+              return <Link prefetch={false} key={type} href={href(comparison.currency, type)} className="flex items-start justify-between gap-3 border-b border-border pb-3 underline-offset-4 hover:underline">
                 <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                   <span className="block text-sm font-medium">{type === 'income' ? m.transactions_type_income({}, { locale }) : m.transactions_type_expense({}, { locale })} · {formatCurrency(amount.current, comparison.currency, locale)}</span>
                   <span className={`mt-1 block text-sm ${color}`}>{delta}{amount.percent !== null && amount.delta !== 0 ? ` (${new Intl.NumberFormat(getNumberLocale(locale), { maximumFractionDigits: 1 }).format(Math.abs(amount.percent))}%)` : ''}</span>
@@ -42,7 +42,7 @@ export async function MonthInsights({ month, data }: { month: string; data?: Ret
               </Link>;
             })}
             </div>
-            {comparison.largestIncrease ? <Link href={href(comparison.currency, 'expense', comparison.largestIncrease.id)} className="block break-words text-sm font-medium underline decoration-2 underline-offset-4 [overflow-wrap:anywhere]">
+            {comparison.largestIncrease ? <Link prefetch={false} href={href(comparison.currency, 'expense', comparison.largestIncrease.id)} className="block break-words text-sm font-medium underline decoration-2 underline-offset-4 [overflow-wrap:anywhere]">
               {m.insights_top_increase({ category: comparison.largestIncrease.name ?? m.transactions_no_category({}, { locale }), amount: formatCurrency(comparison.largestIncrease.delta, comparison.currency, locale) }, { locale })}
             </Link> : <p className="text-sm text-muted-foreground">{m.insights_no_increase({}, { locale })}</p>}
           </div>)}
