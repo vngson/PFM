@@ -30,7 +30,7 @@ export function ExportDataCard() {
         const a = document.createElement('a');
         a.href = url;
         const userIdShort = data.user.id.slice(0, 8);
-        a.download = `pfm-export-${new Date().toISOString().slice(0, 10)}-${userIdShort}.json`;
+        a.download = `perlora-export-${new Date().toISOString().slice(0, 10)}-${userIdShort}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();

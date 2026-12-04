@@ -4,10 +4,8 @@
 // Mọi action đều: (1) re-validate zod, (2) check user đăng nhập, (3) RLS enforce tự động.
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
 import * as m from '@/paraglide/messages';
 import { createClient, getUser } from '@/lib/supabase/server';
-import { buildLocalizedHref, getLocale } from '@/lib/i18n/locale-path';
 import { accountSchema } from './schema';
 import type { AccountInput } from './schema';
 import type { Account } from '@/types/database';
@@ -100,13 +98,13 @@ export async function updateAccount(
     initial_balance_required: m.zod_initial_balance_required,
     initial_balance_nonneg: m.zod_initial_balance_nonneg,
     color_hex: m.zod_color_hex,
-  }).safeParse(formDataToObject(formData));
+  }).omit({ initial_balance: true }).safeParse(formDataToObject(formData));
   if (!parsed.success) {
     return { fieldErrors: parsed.error.flatten().fieldErrors };
   }
 
   const { supabase, user } = await requireUser();
-  const data: AccountInput = parsed.data;
+  const data = parsed.data;
 
   // Verify ownership trước khi update (RLS cũng check, nhưng check tường minh để có error rõ ràng).
   const { data: existing } = await supabase
@@ -161,7 +159,6 @@ export async function archiveAccount(id: string): Promise<void> {
 
   revalidatePath('/accounts');
   revalidatePath('/dashboard');
-  redirect(buildLocalizedHref('/accounts', getLocale()));
 }
 
 export async function deleteAccount(id: string): Promise<void> {

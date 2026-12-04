@@ -1,8 +1,9 @@
 {
-  "name": "personal-finance-manager",
+  "name": "perlora",
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "pnpm paraglide:compile",
     "dev": "NODE_OPTIONS='--max-old-space-size=4096' next dev --webpack -p 3456",
     "prebuild": "pnpm paraglide:compile",
     "build": "next build",
@@ -21,6 +22,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
+    "exceljs": "^4.4.0",
     "lucide-react": "^1.28.0",
     "marked": "^18.0.7",
     "next": "16.2.12",

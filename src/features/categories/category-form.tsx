@@ -1,14 +1,16 @@
 'use client';
 
 // CategoryForm: dialog tạo/sửa danh mục.
-// - icon-picker: grid whitelist + search (sticker style)
+// - icon-picker: grid whitelist + search
 // - color-picker: square swatches + hex input
 // Submit qua Server Action, hiển thị lỗi qua useActionState.
-// Neo-brutalism: hard borders, sticker icon rotation khi chọn.
+// Màu và icon được chọn bằng trạng thái viền rõ ràng.
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, Pencil, Search } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -100,6 +102,8 @@ export function CategoryForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [closeOnSuccess, isEdit]);
 
+  const formRef = useFormErrorFocus(state?.fieldErrors);
+
   const fieldError = (key: string): string | undefined =>
     state?.fieldErrors?.[key]?.[0];
 
@@ -136,7 +140,7 @@ export function CategoryForm({
       {showTrigger ? (
         <DialogTrigger render={triggerButton as React.ReactElement} />
       ) : null}
-      <DialogContent className="overflow-y-auto sm:max-h-[90vh] sm:max-w-lg">
+      <DialogContent className="overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {isEdit ? m.categories_form_edit_title() : m.categories_form_create_title()}
@@ -146,7 +150,7 @@ export function CategoryForm({
           </DialogDescription>
         </DialogHeader>
 
-        <form action={formAction}>
+        <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)}>
           <div className="space-y-4">
             {state?.error ? (
               <Alert variant="destructive">
@@ -164,7 +168,7 @@ export function CategoryForm({
                 required
               />
               {fieldError('name') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('name')}
                 </p>
               ) : null}
@@ -191,7 +195,7 @@ export function CategoryForm({
               </Select>
             </div>
 
-            {/* Color picker — neo-brutalism square + hover lift */}
+            {/* Color picker */}
             <div className="space-y-2">
               <Label>{m.categories_form_color_label()}</Label>
               <input type="hidden" name="color" value={color} />
@@ -203,10 +207,10 @@ export function CategoryForm({
                     title={c.label()}
                     aria-label={m.common_color_label({ label: c.label() })}
                     onClick={() => setColor(c.value)}
-                    className={`size-8 border-2 border-border transition-all ${
+                    className={`size-8 rounded-lg border border-border transition-all ${
                       color === c.value
-                        ? 'shadow-brutal-sm -translate-x-[2px] -translate-y-[2px]'
-                        : 'hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-brutal-sm'
+                        ? 'ring-2 ring-primary ring-offset-2 ring-offset-card'
+                        : 'hover:ring-2 hover:ring-border hover:ring-offset-2 hover:ring-offset-card'
                     }`}
                     style={{ backgroundColor: c.value }}
                   />
@@ -224,24 +228,24 @@ export function CategoryForm({
                 />
               </div>
               {fieldError('color') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('color')}
                 </p>
               ) : null}
             </div>
 
-            {/* Icon picker — sticker style */}
+            {/* Icon picker */}
             <div className="space-y-2">
               <Label>{m.categories_form_icon_label()}</Label>
               <input type="hidden" name="icon_name" value={iconName} />
               <div className="flex items-center gap-2">
                 <div
-                  className="flex size-10 items-center justify-center border-2 border-border text-white"
+                  className="flex size-10 items-center justify-center rounded-lg border border-border text-white"
                   style={{ backgroundColor: color }}
                 >
                   <SelectedIconBox name={iconName} className="size-5" />
                 </div>
-                <span className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="font-heading text-xs font-semibold text-muted-foreground">
                   {iconName || m.common_no_color()}
                 </span>
               </div>
@@ -255,7 +259,7 @@ export function CategoryForm({
                   className="pl-9"
                 />
               </div>
-              <div className="grid max-h-48 grid-cols-8 gap-1.5 overflow-y-auto border-2 border-border p-2 sm:grid-cols-10">
+              <div className="grid max-h-48 grid-cols-8 gap-1.5 overflow-y-auto rounded-xl border border-border p-2 sm:grid-cols-10">
                 {filteredIcons.length === 0 ? (
                   <p className="col-span-full py-4 text-center text-sm text-muted-foreground">
                     {m.common_no_icon_found()}
@@ -268,9 +272,9 @@ export function CategoryForm({
                       title={label()}
                       aria-label={label()}
                       onClick={() => setIconName(name)}
-                      className={`flex aspect-square items-center justify-center border-2 transition-all ${
+                      className={`flex aspect-square items-center justify-center rounded-lg border transition-all ${
                         iconName === name
-                          ? 'border-foreground bg-foreground text-background rotate-[-3deg] scale-110 shadow-brutal-sm'
+                          ? 'border-foreground bg-foreground text-background shadow-brutal-sm'
                           : 'border-border hover:bg-muted'
                       }`}
                     >
@@ -280,7 +284,7 @@ export function CategoryForm({
                 )}
               </div>
               {fieldError('icon_name') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('icon_name')}
                 </p>
               ) : null}

@@ -1,8 +1,9 @@
 'use client';
 
 // NavLinks: dùng usePathname để highlight link hiện tại.
-// Neo-brutalism: hard border + shadow cho active state.
-// Chỉ giữ 4 nav chính. Nav phụ (Danh mục, Định kỳ, Cài đặt) chuyển vào user dropdown.
+// Dynamic prefetch still runs proxy Auth/profile reads; load private routes on navigation.
+// Active state dùng nền vàng nhạt để giữ điều hướng dễ nhận biết.
+// Cùng một thanh điều hướng cho desktop và hàng thứ hai của mobile header.
 // Labels lấy từ Paraglide messages.
 // href buildLocalizedHref chèn /en prefix khi cần.
 // `vi` là baseLocale nên href tự nhiên là "/dashboard" (không prefix), `en` thành "/en/dashboard".
@@ -33,8 +34,7 @@ export function NavLinks() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Main" className="hidden flex-nowrap items-center gap-2 lg:flex">
-      {/* Ẩn <md — MobileNav bottom bar đã chứa nav chính. */}
+    <nav aria-label="Main" className="perlora-main-nav flex flex-nowrap items-center">
       {links.map((link) => {
         const Icon = link.icon;
         const localizedHref = buildLocalizedHref(link.href, getLocale());
@@ -42,11 +42,13 @@ export function NavLinks() {
         const isSoon = 'soon' in link && link.soon;
         return (
           <Link
+            prefetch={false}
             key={link.href}
             href={isSoon ? '#' : localizedHref}
             aria-disabled={isSoon}
+            aria-current={active ? 'page' : undefined}
             className={cn(
-              'inline-flex shrink-0 items-center gap-1.5 border-2 border-border px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider transition-all motion-safe:hover:-translate-x-[2px] motion-safe:hover:-translate-y-[2px] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none motion-safe:active:transition-none',
+              'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 font-heading text-xs font-semibold transition-all active:shadow-none motion-safe:active:transition-none',
               active
                 ? 'bg-secondary text-secondary-foreground shadow-brutal-sm'
                 : 'bg-background text-foreground shadow-brutal-sm hover:bg-secondary/40',
@@ -56,7 +58,7 @@ export function NavLinks() {
             <NavLinkIcon icon={Icon} className="size-4" />
             <span>{link.label()}</span>
             {isSoon ? (
-              <span className="ml-0.5 text-[10px] uppercase tracking-wide opacity-70">
+              <span className="ml-0.5 text-[10px] opacity-70">
                 {m.nav_soon_badge()}
               </span>
             ) : null}

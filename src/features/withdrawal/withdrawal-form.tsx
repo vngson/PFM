@@ -21,10 +21,12 @@
 // - Nếu nguồn = ngân hàng → 3 tx; nếu khác → 5 tx. Hint hiển thị số tx tương ứng.
 // - Khi chọn category, ô phí auto-fill từ category.withdrawal_fee.
 // - Date mặc định hôm nay, cho chỉnh qua DatePicker.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Banknote, Pencil } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -49,6 +51,7 @@ import {
 import { getIcon } from '@/features/categories/icon-catalog';
 import { useDialogFormState } from '@/lib/hooks/use-dialog-form-state';
 import { formatCurrency } from '@/lib/format';
+import { todayIso } from '@/lib/date';
 import { notify } from '@/lib/toast';
 import type { Account, Category } from '@/types/database';
 import { createWithdrawal, type ActionState } from './actions';
@@ -75,10 +78,6 @@ interface WithdrawalFormProps {
   trigger?: 'create';
 }
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 
 export function WithdrawalForm({
   accounts,
@@ -93,7 +92,7 @@ export function WithdrawalForm({
   );
 
   const [open, setOpen] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFormErrorFocus(state?.fieldErrors, state);
 
   // Bỏ cash wallet khỏi danh sách nguồn — cash wallet là destination, không cho rút từ cash.
   const sourceOptions = useMemo(
@@ -194,7 +193,7 @@ export function WithdrawalForm({
       const t = setTimeout(() => el.classList.remove('animate-brutal-shake'), 450);
       return () => clearTimeout(t);
     }
-  }, [state]);
+  }, [formRef, state]);
 
   const fieldError = (key: string): string | undefined =>
     state?.fieldErrors?.[key]?.[0];
@@ -220,16 +219,16 @@ export function WithdrawalForm({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger render={triggerButton as React.ReactElement} />
-      <DialogContent className="overflow-y-auto sm:max-h-[90vh] sm:max-w-md">
+      <DialogContent className="overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{m.withdrawal_form_title()}</DialogTitle>
           <DialogDescription>{m.withdrawal_form_desc()}</DialogDescription>
         </DialogHeader>
 
-        <form ref={formRef} action={formAction}>
+        <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)}>
           <div className="space-y-4">
             {state?.error ? (
-              <Alert variant="destructive">
+              <Alert variant="destructive" tabIndex={-1}>
                 <AlertDescription>{state.error}</AlertDescription>
               </Alert>
             ) : null}
@@ -245,7 +244,11 @@ export function WithdrawalForm({
                 ]}
                 onValueChange={(v) => v && v !== FIRST_ACCOUNT && handleSourceChange(v)}
               >
-                <SelectTrigger id="source_account_id" className="w-full">
+                <SelectTrigger
+                  id="source_account_id"
+                  aria-invalid={Boolean(fieldError('source_account_id'))}
+                  aria-describedby={fieldError('source_account_id') ? 'withdrawal-source_account_id-error' : undefined}
+                  className="w-full">
                   <SelectValue placeholder={m.withdrawal_source_placeholder()} />
                 </SelectTrigger>
                 <SelectContent>
@@ -261,7 +264,7 @@ export function WithdrawalForm({
                           <span className="inline-flex items-center gap-2">
                             <span
                               className="inline-flex size-4 shrink-0 items-center justify-center border border-border text-white"
-                              style={{ backgroundColor: acc.color ?? '#64748b' }}
+                              style={{ backgroundColor: acc.color ?? 'var(--primary-foreground)' }}
                             >
                               <Icon className="size-3" />
                             </span>
@@ -274,7 +277,7 @@ export function WithdrawalForm({
                 </SelectContent>
               </Select>
               {fieldError('source_account_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="withdrawal-source_account_id-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('source_account_id')}
                 </p>
               ) : null}
@@ -299,6 +302,8 @@ export function WithdrawalForm({
               >
                 <SelectTrigger
                   id="withdrawal_bank_account_id"
+                  aria-invalid={Boolean(fieldError('withdrawal_bank_account_id'))}
+                  aria-describedby={fieldError('withdrawal_bank_account_id') ? 'withdrawal-withdrawal_bank_account_id-error' : undefined}
                   className="w-full"
                 >
                   <SelectValue placeholder={m.withdrawal_bank_placeholder()} />
@@ -316,7 +321,7 @@ export function WithdrawalForm({
                           <span className="inline-flex items-center gap-2">
                             <span
                               className="inline-flex size-4 shrink-0 items-center justify-center border border-border text-white"
-                              style={{ backgroundColor: bank.color ?? '#64748b' }}
+                              style={{ backgroundColor: bank.color ?? 'var(--primary-foreground)' }}
                             >
                               <Icon className="size-3" />
                             </span>
@@ -332,7 +337,7 @@ export function WithdrawalForm({
                 {m.withdrawal_bank_hint()}
               </p>
               {fieldError('withdrawal_bank_account_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="withdrawal-withdrawal_bank_account_id-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('withdrawal_bank_account_id')}
                 </p>
               ) : null}
@@ -352,7 +357,11 @@ export function WithdrawalForm({
                 ]}
                 onValueChange={(v) => v && v !== FIRST_CATEGORY && handleCategoryChange(v)}
               >
-                <SelectTrigger id="category_id" className="w-full">
+                <SelectTrigger
+                  id="category_id"
+                  aria-invalid={Boolean(fieldError('category_id'))}
+                  aria-describedby={fieldError('category_id') ? 'withdrawal-category_id-error' : undefined}
+                  className="w-full">
                   <SelectValue placeholder={m.withdrawal_category_placeholder()} />
                 </SelectTrigger>
                 <SelectContent>
@@ -383,7 +392,7 @@ export function WithdrawalForm({
                 </SelectContent>
               </Select>
               {fieldError('category_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="withdrawal-category_id-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('category_id')}
                 </p>
               ) : null}
@@ -394,6 +403,8 @@ export function WithdrawalForm({
                 <Label htmlFor="amount">{m.withdrawal_amount_label()}</Label>
                 <Input
                   id="amount"
+                  aria-invalid={Boolean(fieldError('amount'))}
+                  aria-describedby={fieldError('amount') ? 'withdrawal-amount-error' : undefined}
                   name="amount"
                   type="number"
                   step="any"
@@ -404,7 +415,7 @@ export function WithdrawalForm({
                   required
                 />
                 {fieldError('amount') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p id="withdrawal-amount-error" className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('amount')}
                   </p>
                 ) : null}
@@ -413,6 +424,8 @@ export function WithdrawalForm({
                 <Label htmlFor="fee">{m.withdrawal_fee_label()}</Label>
                 <Input
                   id="fee"
+                  aria-invalid={Boolean(fieldError('fee'))}
+                  aria-describedby={fieldError('fee') ? 'withdrawal-fee-error' : undefined}
                   name="fee"
                   type="number"
                   step="any"
@@ -425,7 +438,7 @@ export function WithdrawalForm({
                   {m.withdrawal_fee_hint()}
                 </p>
                 {fieldError('fee') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p id="withdrawal-fee-error" className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('fee')}
                   </p>
                 ) : null}
@@ -436,13 +449,14 @@ export function WithdrawalForm({
               <Label htmlFor="occurred_at">{m.transactions_form_date_label()}</Label>
               <DatePicker
                 id="occurred_at"
+                aria-describedby={fieldError('occurred_at') ? 'withdrawal-occurred_at-error' : undefined}
                 name="occurred_at"
                 defaultValue={occurredAt}
                 required
                 aria-invalid={Boolean(fieldError('occurred_at'))}
               />
               {fieldError('occurred_at') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="withdrawal-occurred_at-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('occurred_at')}
                 </p>
               ) : null}
@@ -452,30 +466,32 @@ export function WithdrawalForm({
               <Label htmlFor="note">{m.transactions_form_note_label()}</Label>
               <Input
                 id="note"
+                aria-invalid={Boolean(fieldError('note'))}
+                aria-describedby={fieldError('note') ? 'withdrawal-note-error' : undefined}
                 name="note"
                 placeholder={m.transactions_form_note_placeholder()}
                 maxLength={200}
               />
               {fieldError('note') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="withdrawal-note-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('note')}
                 </p>
               ) : null}
             </div>
 
             {/* Tổng preview (read-only) */}
-            <div className="border-2 border-border bg-secondary/30 p-3">
-              <div className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="rounded-xl border border-border bg-secondary/30 p-3">
+              <div className="font-heading text-xs font-semibold text-muted-foreground">
                 {m.withdrawal_total_label()}
               </div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono text-2xl font-bold">{formatAmount(total)}</span>
-                <span className="font-body text-sm text-muted-foreground">
+              <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                <span className="min-w-0 [overflow-wrap:anywhere] font-mono text-2xl font-bold">{formatAmount(total)}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere] font-body text-sm text-muted-foreground">
                   {m.withdrawal_total_breakdown({ amount: formatAmount(amountNum), fee: formatAmount(feeNum) })}
                 </span>
               </div>
               <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="inline-block size-2 rounded-full bg-[#f5d547]"></span>
+                <span className="inline-block size-2 rounded-full bg-primary"></span>
                 {m.withdrawal_cash_wallet_auto()}
               </div>
             </div>

@@ -186,7 +186,13 @@ export async function createWithdrawal(
   }
 
   // Ensure cash wallet.
-  const cashAccount = await ensureCashAccount(supabase, user.id, source.currency_code);
+  let cashAccount: Account;
+  try {
+    cashAccount = await ensureCashAccount(supabase, user.id, source.currency_code);
+  } catch (error) {
+    console.error('[withdrawal:cash]', error instanceof Error ? error.message : error);
+    return { error: m.common_save_failed() };
+  }
   if (cashAccount.id === data.source_account_id || cashAccount.id === data.withdrawal_bank_account_id) {
     return { error: m.action_withdrawal_err_source_cash() };
   }

@@ -1,0 +1,125 @@
+PERLORA - ĐO XÁC THỰC VÀ TỪNG TRUY VẤN DATABASE
+Ngày đo: 03/12/2026. Bản production localhost, phiên người dùng đã đăng nhập.
+
+Thời gian tính từ ứng dụng gọi Supabase đến khi nhận header phản hồi, gồm mạng và xử lý phía dịch vụ.
+Đây chưa phải thời gian thực thi SQL riêng trong PostgreSQL. Truy vấn chạy song song: không cộng thành thời gian trang.
+Mỗi phiên bản đo một vòng 7 trang. Thứ tự khác nhau: trước bắt đầu Tổng quan, sau bắt đầu Cài đặt.
+Khởi động kết nối, mạng dao động và GET tự thử lại khiến chưa thể quy mức giảm độ trễ hoàn toàn cho thay đổi mã.
+
+THAY ĐỔI: Tắt tải trước tự động ở điều hướng riêng tư, menu avatar, link Tổng quan và danh sách tài khoản.
+Số lần kiểm tra profile đo được: trước 35, sau 11 (7 lần mở trang + 4 lần tải trước tháng Ngân sách).
+Bản cuối tắt thêm tải trước tháng Ngân sách; dự kiến còn 7 lần mở trang, chưa đo lại số request nội bộ ở bản cuối.
+Giữ nguyên getUser, kiểm tra JWT, kiểm tra profile, bộ lọc chủ sở hữu, các lệnh ghi dữ liệu và RLS.
+
+PHÁT HIỆN: SELECT profiles.deleted_at trả HTTP 400 / PostgreSQL 42703: cột chưa tồn tại.
+Migration có sẵn: supabase/migrations/0004_soft_delete.sql. Lần tối ưu này không áp dụng migration và không bỏ qua kiểm tra.
+Phiên làm việc chưa có quyền SQL để lấy execution plan hoặc triển khai migration lên database.
+
+CHI TIẾT TỪNG REQUEST (ms, HTTP 0 = lỗi kết nối):
+
+TRƯỚC
+proxy:/vi/dashboard | /auth/v1/.well-known/jwks.json | select= | 577 ms | HTTP 200
+proxy:/vi/dashboard | /rest/v1/profiles | select=deleted_at | 963 ms | HTTP 400
+render:/vi/dashboard | /auth/v1/user | select= | 1909 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/profiles | select=username,full_name,currency_code | 264 ms | HTTP 200
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 129 ms | HTTP 400
+proxy:/vi/transactions | /rest/v1/profiles | select=deleted_at | 222 ms | HTTP 400
+proxy:/vi/accounts | /rest/v1/profiles | select=deleted_at | 272 ms | HTTP 400
+render:/vi/dashboard | /rest/v1/categories | select=id,name,type,icon_name,color,withdrawal_fee | 763 ms | HTTP 200
+proxy:/vi/transactions | /rest/v1/profiles | select=deleted_at | 125 ms | HTTP 400
+render:/vi/dashboard | /rest/v1/accounts | select=id,name,type,currency_code,color,icon_name,current_balance,is_archived | 877 ms | HTTP 200
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 327 ms | HTTP 400
+proxy:/vi/accounts | /rest/v1/profiles | select=deleted_at | 208 ms | HTTP 400
+render:/vi/dashboard | /rest/v1/rpc/get_month_comparison | select= | 1096 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_income_expense_trend | select= | 1567 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_month_totals | select= | 1898 ms | HTTP 200
+proxy:/vi/dashboard | /rest/v1/profiles | select=deleted_at | 1972 ms | HTTP 400
+render:/vi/dashboard | /rest/v1/rpc/get_category_spending | select= | 3124 ms | HTTP 200
+proxy:/vi/dashboard | /rest/v1/profiles | select=deleted_at | 288 ms | HTTP 400
+proxy:/vi/transactions | /rest/v1/profiles | select=deleted_at | 603 ms | HTTP 400
+render:/vi/transactions | /auth/v1/user | select= | 131 ms | HTTP 200
+render:/vi/transactions | /rest/v1/rpc/get_month_totals | select= | 157 ms | HTTP 200
+render:/vi/transactions | /rest/v1/transactions | select=*,account:accounts!inner(id,name,currency_code,color,icon_name),category:categories(id,name,icon_name,color,type) | 449 ms | HTTP 200
+render:/vi/transactions | /rest/v1/categories | select=id,name,type,icon_name,color,withdrawal_fee | 587 ms | HTTP 200
+render:/vi/transactions | /rest/v1/accounts | select=id,name,type,currency_code,color,icon_name,current_balance,is_archived | 3540 ms | HTTP 200
+proxy:/vi/accounts | /rest/v1/profiles | select=deleted_at | 1248 ms | HTTP 400
+render:/vi/accounts | /auth/v1/user | select= | 234 ms | HTTP 200
+render:/vi/accounts | /rest/v1/accounts | select=* | 506 ms | HTTP 200
+proxy:/vi/accounts/:id | /rest/v1/profiles | select=deleted_at | 289 ms | HTTP 400
+proxy:/vi/accounts/:id | /rest/v1/profiles | select=deleted_at | 123 ms | HTTP 400
+proxy:/vi/accounts/:id | /rest/v1/profiles | select=deleted_at | 536 ms | HTTP 400
+proxy:/vi/accounts/:id | /rest/v1/profiles | select=deleted_at | 561 ms | HTTP 400
+proxy:/vi/accounts/:id | /rest/v1/profiles | select=deleted_at | 122 ms | HTTP 400
+proxy:/vi/accounts/:id | /rest/v1/profiles | select=deleted_at | 140 ms | HTTP 400
+proxy:/vi/accounts/:id | /rest/v1/profiles | select=deleted_at | 716 ms | HTTP 400
+proxy:/vi/accounts/:id | /rest/v1/profiles | select=deleted_at | 115 ms | HTTP 400
+proxy:/vi/accounts/:id | /rest/v1/profiles | select=deleted_at | 408 ms | HTTP 400
+proxy:/vi/accounts/:id | /rest/v1/profiles | select=deleted_at | 219 ms | HTTP 400
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 112 ms | HTTP 400
+render:/vi/budgets | /auth/v1/user | select= | 2375 ms | HTTP 200
+render:/vi/budgets | /rest/v1/rpc/get_category_spending | select= | 159 ms | HTTP 200
+render:/vi/budgets | /rest/v1/budgets | select=*,category:categories(id,name,icon_name,color,type) | 198 ms | HTTP 200
+render:/vi/budgets | /rest/v1/categories | select=id,name,icon_name,color,type | 403 ms | HTTP 200
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 120 ms | HTTP 400
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 169 ms | HTTP 400
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 131 ms | HTTP 400
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 118 ms | HTTP 400
+proxy:/vi/recurring | /rest/v1/profiles | select=deleted_at | 148 ms | HTTP 400
+proxy:/vi/settings | /rest/v1/profiles | select=deleted_at | 163 ms | HTTP 400
+proxy:/vi/categories | /rest/v1/profiles | select=deleted_at | 185 ms | HTTP 400
+proxy:/vi/recurring | /rest/v1/profiles | select=deleted_at | 100 ms | HTTP 400
+proxy:/vi/categories | /rest/v1/profiles | select=deleted_at | 97 ms | HTTP 400
+proxy:/vi/settings | /rest/v1/profiles | select=deleted_at | 128 ms | HTTP 400
+proxy:/vi/categories | /rest/v1/profiles | select=deleted_at | 338 ms | HTTP 400
+render:/vi/categories | /auth/v1/user | select= | 294 ms | HTTP 200
+render:/vi/categories | /rest/v1/categories | select=*,transactions(count),budgets(count),recurring_transactions(count) | 138 ms | HTTP 200
+proxy:/vi/recurring | /rest/v1/profiles | select=deleted_at | 881 ms | HTTP 400
+render:/vi/recurring | /auth/v1/user | select= | 2244 ms | HTTP 200
+render:/vi/recurring | /rest/v1/categories | select=id,name,type,icon_name,color,withdrawal_fee | 143 ms | HTTP 200
+render:/vi/recurring | /rest/v1/accounts | select=id,name,type,currency_code,color,icon_name,current_balance,is_archived | 173 ms | HTTP 200
+render:/vi/recurring | /rest/v1/recurring_transactions | select=*,account:accounts(id,name,currency_code,color,icon_name),category:categories(id,name,icon_name,color,type) | 15355 ms | HTTP 0
+render:/vi/recurring | /rest/v1/recurring_transactions | select=*,account:accounts(id,name,currency_code,color,icon_name),category:categories(id,name,icon_name,color,type) | 1782 ms | HTTP 200
+proxy:/vi/settings | /rest/v1/profiles | select=deleted_at | 4815 ms | HTTP 400
+render:/vi/settings | /auth/v1/user | select= | 8441 ms | HTTP 200
+render:/vi/settings | /rest/v1/profiles | select=username,full_name,currency_code,locale | 3741 ms | HTTP 200
+
+SAU
+proxy:/vi/settings | /auth/v1/.well-known/jwks.json | select= | 828 ms | HTTP 200
+proxy:/vi/settings | /rest/v1/profiles | select=deleted_at | 395 ms | HTTP 400
+render:/vi/settings | /auth/v1/user | select= | 1112 ms | HTTP 200
+render:/vi/settings | /rest/v1/profiles | select=username,full_name,currency_code,locale | 307 ms | HTTP 200
+proxy:/vi/dashboard | /rest/v1/profiles | select=deleted_at | 319 ms | HTTP 400
+render:/vi/dashboard | /auth/v1/user | select= | 643 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/accounts | select=id,name,type,currency_code,color,icon_name,current_balance,is_archived | 159 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/categories | select=id,name,type,icon_name,color,withdrawal_fee | 268 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_month_comparison | select= | 351 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_category_spending | select= | 354 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/profiles | select=username,full_name,currency_code | 433 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_month_totals | select= | 600 ms | HTTP 200
+render:/vi/dashboard | /rest/v1/rpc/get_income_expense_trend | select= | 1417 ms | HTTP 200
+proxy:/vi/transactions | /rest/v1/profiles | select=deleted_at | 543 ms | HTTP 400
+render:/vi/transactions | /auth/v1/user | select= | 266 ms | HTTP 200
+render:/vi/transactions | /rest/v1/transactions | select=*,account:accounts!inner(id,name,currency_code,color,icon_name),category:categories(id,name,icon_name,color,type) | 140 ms | HTTP 200
+render:/vi/transactions | /rest/v1/accounts | select=id,name,type,currency_code,color,icon_name,current_balance,is_archived | 380 ms | HTTP 200
+render:/vi/transactions | /rest/v1/rpc/get_month_totals | select= | 399 ms | HTTP 200
+render:/vi/transactions | /rest/v1/categories | select=id,name,type,icon_name,color,withdrawal_fee | 1891 ms | HTTP 200
+proxy:/vi/accounts | /rest/v1/profiles | select=deleted_at | 227 ms | HTTP 400
+render:/vi/accounts | /auth/v1/user | select= | 225 ms | HTTP 200
+render:/vi/accounts | /rest/v1/accounts | select=* | 173 ms | HTTP 200
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 532 ms | HTTP 400
+render:/vi/budgets | /auth/v1/user | select= | 1547 ms | HTTP 200
+render:/vi/budgets | /rest/v1/rpc/get_category_spending | select= | 119 ms | HTTP 200
+render:/vi/budgets | /rest/v1/budgets | select=*,category:categories(id,name,icon_name,color,type) | 369 ms | HTTP 200
+render:/vi/budgets | /rest/v1/categories | select=id,name,icon_name,color,type | 792 ms | HTTP 200
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 148 ms | HTTP 400
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 171 ms | HTTP 400
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 402 ms | HTTP 400
+proxy:/vi/budgets | /rest/v1/profiles | select=deleted_at | 404 ms | HTTP 400
+proxy:/vi/categories | /rest/v1/profiles | select=deleted_at | 1884 ms | HTTP 400
+render:/vi/categories | /auth/v1/user | select= | 933 ms | HTTP 200
+render:/vi/categories | /rest/v1/categories | select=*,transactions(count),budgets(count),recurring_transactions(count) | 181 ms | HTTP 200
+proxy:/vi/recurring | /rest/v1/profiles | select=deleted_at | 239 ms | HTTP 400
+render:/vi/recurring | /auth/v1/user | select= | 473 ms | HTTP 200
+render:/vi/recurring | /rest/v1/categories | select=id,name,type,icon_name,color,withdrawal_fee | 101 ms | HTTP 200
+render:/vi/recurring | /rest/v1/accounts | select=id,name,type,currency_code,color,icon_name,current_balance,is_archived | 504 ms | HTTP 200
+render:/vi/recurring | /rest/v1/recurring_transactions | select=*,account:accounts(id,name,currency_code,color,icon_name),category:categories(id,name,icon_name,color,type) | 607 ms | HTTP 200

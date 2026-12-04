@@ -152,9 +152,9 @@ export function DatePicker({
           aria-invalid={ariaInvalid || undefined}
           aria-label={triggerText}
           className={cn(
-            "flex h-10 w-full items-center justify-between gap-2 border-2 border-border bg-background px-3 py-2 text-left font-body text-sm transition-all outline-none select-none",
-            "hover:shadow-brutal-sm sm:hover:-translate-x-[1px] sm:hover:-translate-y-[1px]",
-            "sm:focus-visible:translate-x-[2px] sm:focus-visible:translate-y-[2px] focus-visible:shadow-brutal-sm",
+            "flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 py-2 text-left font-body text-sm transition-colors duration-200 outline-none select-none",
+            "hover:border-ring",
+            " focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
             "data-[disabled]:pointer-events-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
             "aria-invalid:border-destructive",
             !selected && "text-muted-foreground",
@@ -181,10 +181,10 @@ export function DatePicker({
           ) : null}
         </PopoverPrimitive.Trigger>
         <PopoverPrimitive.Portal>
-          <PopoverPrimitive.Positioner sideOffset={6} className="z-50">
+          <PopoverPrimitive.Positioner sticky sideOffset={6} className="z-50">
             <PopoverPrimitive.Popup
               className={cn(
-                "border-2 border-border bg-popover text-popover-foreground shadow-brutal outline-none",
+                "max-h-(--available-height) max-w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto overscroll-contain touch-pan-y rounded-lg border border-border bg-popover text-popover-foreground shadow-brutal outline-none",
                 "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95",
                 "data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
               )}
@@ -290,7 +290,7 @@ function CalendarGrid({
   };
 
   return (
-    <div className="w-[280px] p-3">
+    <div className="w-[280px] max-w-full p-3">
       {/* Header: clickable month/year label + view-dependent prev/next arrows. */}
       <div className="mb-2 flex items-center justify-between gap-2">
         <button
@@ -308,7 +308,7 @@ function CalendarGrid({
               setPickedYear((y) => (y ?? viewYear) - 1);
             }
           }}
-          className="flex size-8 items-center justify-center border-2 border-border bg-background transition-all hover:bg-secondary hover:text-secondary-foreground active:translate-x-[1px] active:translate-y-[1px]"
+          className="flex size-8 items-center justify-center rounded-md border border-border bg-card transition-colors duration-200 hover:bg-secondary hover:text-secondary-foreground"
         >
           <ChevronLeft className="size-4" />
         </button>
@@ -328,7 +328,7 @@ function CalendarGrid({
             }
           }}
           aria-expanded={viewMode === "months" ? true : false}
-          className="flex flex-1 items-center justify-center gap-1.5 border-2 border-transparent px-2 py-1 font-heading text-xs font-bold uppercase tracking-wide transition-all hover:border-border hover:bg-secondary hover:text-secondary-foreground"
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 font-heading text-xs font-semibold transition-colors duration-200 hover:border-border hover:bg-secondary hover:text-secondary-foreground"
         >
           {viewMode === "months" && yearMenuOpen
             ? m.common_back()
@@ -358,7 +358,7 @@ function CalendarGrid({
               setPickedYear((y) => (y ?? viewYear) + 1);
             }
           }}
-          className="flex size-8 items-center justify-center border-2 border-border bg-background transition-all hover:bg-secondary hover:text-secondary-foreground active:translate-x-[1px] active:translate-y-[1px]"
+          className="flex size-8 items-center justify-center rounded-md border border-border bg-card transition-colors duration-200 hover:bg-secondary hover:text-secondary-foreground"
         >
           <ChevronRight className="size-4" />
         </button>
@@ -378,9 +378,9 @@ function CalendarGrid({
                   onClick={() => pickYear(y)}
                   aria-pressed={isCurrentView ? true : false}
                   className={cn(
-                    "flex h-10 items-center justify-center border-2 font-heading text-xs font-bold uppercase transition-all",
+                    "flex h-10 items-center justify-center rounded-md border font-heading text-xs font-semibold transition-colors duration-200",
                     isCurrentView
-                      ? "border-foreground bg-foreground text-background"
+                      ? "border-primary bg-primary text-primary-foreground"
                       : "border-transparent hover:bg-secondary hover:text-secondary-foreground",
                     isTodayYear && !isCurrentView && "border-foreground",
                   )}
@@ -410,9 +410,9 @@ function CalendarGrid({
                   aria-label={format(monthDate, "LLLL yyyy", { locale })}
                   aria-pressed={isSelected ? true : false}
                   className={cn(
-                    "flex h-10 items-center justify-center border-2 font-heading text-xs font-bold uppercase transition-all",
+                    "flex h-10 items-center justify-center rounded-md border font-heading text-xs font-semibold transition-colors duration-200",
                     isSelected
-                      ? "border-foreground bg-foreground text-background"
+                      ? "border-primary bg-primary text-primary-foreground"
                       : "border-transparent hover:bg-secondary hover:text-secondary-foreground",
                     isMonthToday && !isSelected && "border-foreground",
                     isDisabled && "cursor-not-allowed opacity-40",
@@ -431,7 +431,7 @@ function CalendarGrid({
             {weekdayLabels.map((label) => (
               <div
                 key={label}
-                className="flex h-7 items-center justify-center font-heading text-[10px] font-bold uppercase tracking-wider text-muted-foreground"
+                className="flex h-7 items-center justify-center font-heading text-[10px] font-semibold text-muted-foreground"
               >
                 {label}
               </div>
@@ -456,10 +456,10 @@ function CalendarGrid({
                   aria-label={format(day, "PPP", { locale })}
                   aria-pressed={isSelected ? true : false}
                   className={cn(
-                    "flex h-9 items-center justify-center border-2 border-transparent font-heading text-xs font-bold transition-all",
+                    "flex h-9 items-center justify-center rounded-md border border-transparent font-heading text-xs font-semibold transition-colors duration-200",
                     isCurrentMonth ? "text-foreground" : "text-muted-foreground/50",
-                    isDayToday && !isSelected && "border-foreground",
-                    isSelected && "bg-foreground text-background border-foreground",
+                    isDayToday && !isSelected && "border-primary",
+                    isSelected && "border-primary bg-primary text-primary-foreground",
                     !isSelected && !isDisabled && "hover:bg-secondary hover:text-secondary-foreground",
                     isDisabled && "cursor-not-allowed opacity-40",
                   )}
@@ -547,9 +547,9 @@ export function MonthPicker({
           aria-invalid={ariaInvalid || undefined}
           aria-label={triggerText}
           className={cn(
-            "flex h-10 w-full items-center justify-between gap-2 border-2 border-border bg-background px-3 py-2 text-left font-body text-sm transition-all outline-none select-none",
-            "hover:shadow-brutal-sm hover:-translate-x-[1px] hover:-translate-y-[1px]",
-            "focus-visible:translate-x-[2px] focus-visible:translate-y-[2px] focus-visible:shadow-brutal-sm",
+            "flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 py-2 text-left font-body text-sm transition-colors duration-200 outline-none select-none",
+            "hover:border-ring",
+            " focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20",
             "data-[disabled]:pointer-events-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
             "aria-invalid:border-destructive",
             !selected && "text-muted-foreground",
@@ -576,10 +576,10 @@ export function MonthPicker({
           ) : null}
         </PopoverPrimitive.Trigger>
         <PopoverPrimitive.Portal>
-          <PopoverPrimitive.Positioner sideOffset={6} className="z-50">
+          <PopoverPrimitive.Positioner sticky sideOffset={6} className="z-50">
             <PopoverPrimitive.Popup
               className={cn(
-                "border-2 border-border bg-popover text-popover-foreground shadow-brutal outline-none",
+                "max-h-(--available-height) max-w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto overscroll-contain touch-pan-y rounded-lg border border-border bg-popover text-popover-foreground shadow-brutal outline-none",
                 "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95",
                 "data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
               )}
@@ -651,7 +651,7 @@ function MonthGrid({
   };
 
   return (
-    <div className="w-[256px] p-3">
+    <div className="w-[256px] max-w-full p-3">
       {/* Header: clickable year + close button (returns to month grid). */}
       <div className="mb-2 flex items-center justify-between gap-2">
         <button
@@ -659,7 +659,7 @@ function MonthGrid({
           onClick={() => (yearMenuOpen ? setYearMenuOpen(false) : openYearMenu())}
           aria-expanded={yearMenuOpen ? true : false}
           aria-label={yearMenuOpen ? m.common_back() : `${viewYear}`}
-          className="flex flex-1 items-center justify-center gap-1.5 border-2 border-transparent px-2 py-1 font-heading text-xs font-bold uppercase tracking-wide transition-all hover:border-border hover:bg-secondary hover:text-secondary-foreground"
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 font-heading text-xs font-semibold transition-colors duration-200 hover:border-border hover:bg-secondary hover:text-secondary-foreground"
         >
           {yearMenuOpen ? m.common_back() : viewYear}
           <ChevronDown
@@ -675,7 +675,7 @@ function MonthGrid({
               type="button"
               aria-label={m.budgets_prev_aria()}
               onClick={() => setYearListAnchor((y) => y - 12)}
-              className="flex size-8 items-center justify-center border-2 border-border bg-background transition-all hover:bg-secondary hover:text-secondary-foreground active:translate-x-[1px] active:translate-y-[1px]"
+              className="flex size-8 items-center justify-center rounded-md border border-border bg-card transition-colors duration-200 hover:bg-secondary hover:text-secondary-foreground"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -683,7 +683,7 @@ function MonthGrid({
               type="button"
               aria-label={m.budgets_next_aria()}
               onClick={() => setYearListAnchor((y) => y + 12)}
-              className="flex size-8 items-center justify-center border-2 border-border bg-background transition-all hover:bg-secondary hover:text-secondary-foreground active:translate-x-[1px] active:translate-y-[1px]"
+              className="flex size-8 items-center justify-center rounded-md border border-border bg-card transition-colors duration-200 hover:bg-secondary hover:text-secondary-foreground"
             >
               <ChevronRight className="size-4" />
             </button>
@@ -694,7 +694,7 @@ function MonthGrid({
               type="button"
               aria-label={m.budgets_prev_aria()}
               onClick={() => setViewYear((y) => y - 1)}
-              className="flex size-8 items-center justify-center border-2 border-border bg-background transition-all hover:bg-secondary hover:text-secondary-foreground active:translate-x-[1px] active:translate-y-[1px]"
+              className="flex size-8 items-center justify-center rounded-md border border-border bg-card transition-colors duration-200 hover:bg-secondary hover:text-secondary-foreground"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -702,7 +702,7 @@ function MonthGrid({
               type="button"
               aria-label={m.budgets_next_aria()}
               onClick={() => setViewYear((y) => y + 1)}
-              className="flex size-8 items-center justify-center border-2 border-border bg-background transition-all hover:bg-secondary hover:text-secondary-foreground active:translate-x-[1px] active:translate-y-[1px]"
+              className="flex size-8 items-center justify-center rounded-md border border-border bg-card transition-colors duration-200 hover:bg-secondary hover:text-secondary-foreground"
             >
               <ChevronRight className="size-4" />
             </button>
@@ -723,9 +723,9 @@ function MonthGrid({
                 onClick={() => pickYear(y)}
                 aria-pressed={isCurrentView ? true : false}
                 className={cn(
-                  "flex h-10 items-center justify-center border-2 font-heading text-xs font-bold uppercase transition-all",
+                  "flex h-10 items-center justify-center rounded-md border font-heading text-xs font-semibold transition-colors duration-200",
                   isCurrentView
-                    ? "border-foreground bg-foreground text-background"
+                    ? "border-primary bg-primary text-primary-foreground"
                     : "border-transparent hover:bg-secondary hover:text-secondary-foreground",
                   isTodayYear && !isCurrentView && "border-foreground",
                 )}
@@ -756,9 +756,9 @@ function MonthGrid({
                 aria-label={format(monthDate, "LLLL yyyy", { locale })}
                 aria-pressed={isSelected ? true : false}
                 className={cn(
-                  "flex h-10 items-center justify-center border-2 font-heading text-xs font-bold uppercase transition-all",
+                  "flex h-10 items-center justify-center rounded-md border font-heading text-xs font-semibold transition-colors duration-200",
                   isSelected
-                    ? "border-foreground bg-foreground text-background"
+                    ? "border-primary bg-primary text-primary-foreground"
                     : "border-transparent hover:bg-secondary hover:text-secondary-foreground",
                   isMonthToday && !isSelected && "border-foreground",
                   isDisabled && "cursor-not-allowed opacity-40",

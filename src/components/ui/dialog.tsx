@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { trackFormViewport } from "@/lib/form-viewport"
 import { XIcon } from "lucide-react"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
@@ -31,7 +32,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/50 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-black/45 duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className
       )}
       {...props}
@@ -40,6 +41,7 @@ function DialogOverlay({
 }
 
 function DialogContent({
+  ref = trackFormViewport,
   className,
   children,
   showCloseButton = true,
@@ -51,6 +53,7 @@ function DialogContent({
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Popup
+        ref={ref}
         data-slot="dialog-content"
         className={cn(
           // Mobile: centered modal với margin 1rem mỗi cạnh — không full-screen.
@@ -66,9 +69,9 @@ function DialogContent({
           //
           // overscroll-contain chặn scroll chain ra ngoài backdrop.
           // touch-pan-y cho phép pan gesture dọc cho inner scroll.
-          "fixed top-1/2 left-1/2 z-50 flex flex-col max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] w-full -translate-x-1/2 -translate-y-1/2 gap-4 border-4 border-border bg-popover p-4 text-sm text-popover-foreground shadow-brutal-lg overflow-hidden overscroll-contain touch-pan-y outline-none",
+          "fixed top-[calc(var(--form-viewport-top,0px)+var(--form-viewport-height,100dvh)/2)] left-1/2 z-50 flex flex-col max-h-[calc(var(--form-viewport-height,100dvh)-2rem)] max-w-[calc(100vw-2rem)] w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border border-border bg-popover p-4 text-sm text-popover-foreground shadow-brutal-lg overflow-hidden overscroll-contain touch-pan-y outline-none",
           // Desktop: max-w-md centered, padding rộng hơn.
-          "sm:h-auto sm:max-h-[90vh] sm:max-w-md sm:p-6",
+          "sm:h-auto sm:max-h-[min(90vh,calc(var(--form-viewport-height,100dvh)-2rem))] sm:max-w-md sm:p-6",
           className
         )}
         {...props}
@@ -116,7 +119,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 border-t-2 border-border bg-muted/40 p-4 sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end",
+        "-mx-4 -mb-4 flex flex-col-reverse gap-2 border-t border-border bg-muted/40 p-4 sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end",
         className
       )}
       {...props}
@@ -136,7 +139,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "font-heading text-lg leading-none font-bold uppercase tracking-wide",
+        "font-heading text-lg leading-none font-semibold",
         className
       )}
       {...props}

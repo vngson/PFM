@@ -24,11 +24,11 @@ export default async function CheckEmailPage({ searchParams }: CheckEmailPagePro
   return (
     <Card className="w-full text-center">
       <CardHeader className="items-center">
-        <div className="mb-2 inline-flex size-16 items-center justify-center border-2 border-border bg-success text-success-foreground shadow-brutal-sm">
+        <div className="mb-2 inline-flex size-16 items-center justify-center rounded-2xl border border-border bg-success text-success-foreground">
           <MailCheck className="size-8" aria-hidden="true" />
         </div>
         <CardTitle className="text-2xl">{m.auth_check_email()}</CardTitle>
-        <CardDescription>
+        <CardDescription className="[overflow-wrap:anywhere]">
           {m.auth_check_email_sent_to({
             email: email ?? m.auth_check_email_default_email(),
           })}

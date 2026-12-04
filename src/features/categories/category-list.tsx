@@ -129,7 +129,7 @@ export function CategoryList({ categories, onEditCategory }: CategoryListProps) 
       <div
         role="tablist"
         aria-label={m.categories_group_expense() + ' / ' + m.categories_group_income()}
-        className="flex w-full border-2 border-border bg-card shadow-brutal-sm md:inline-flex md:w-auto"
+        className="flex w-full overflow-clip rounded-lg border border-border bg-card shadow-brutal-sm md:inline-flex md:w-auto"
       >
         {TABS.map((tab, idx) => {
           const Icon = tab.icon;
@@ -137,14 +137,15 @@ export function CategoryList({ categories, onEditCategory }: CategoryListProps) 
           return (
             <button
               key={tab.key}
+              id={`tab-${tab.key}`}
               type="button"
               role="tab"
               aria-selected={isActive}
               aria-controls="category-table"
               onClick={() => setActiveTab(tab.key)}
               className={cn(
-                'inline-flex h-11 flex-1 items-center justify-center gap-1.5 px-3 font-heading text-xs font-bold uppercase tracking-wider transition-all md:h-10 md:flex-none md:gap-2 md:px-4',
-                idx > 0 && 'border-l-2 border-border',
+                'inline-flex h-11 flex-1 items-center justify-center gap-1.5 px-3 font-heading text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:h-10 md:flex-none md:gap-2 md:px-4',
+                idx > 0 && 'border-l border-border',
                 isActive
                   ? 'bg-secondary text-secondary-foreground'
                   : 'bg-card hover:bg-secondary/40',
@@ -167,7 +168,7 @@ export function CategoryList({ categories, onEditCategory }: CategoryListProps) 
 
       <div id="category-table" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
         {visibleCount === 0 ? (
-          <div className="border-2 border-dashed border-border bg-muted/40 px-4 py-6 text-center text-sm text-muted-foreground">
+          <div className="rounded-xl border border-dashed border-border bg-muted/40 px-4 py-6 text-center text-sm text-muted-foreground">
             {m.categories_no_categories_for_type({
               type:
                 activeTab === 'expense'
@@ -189,11 +190,11 @@ export function CategoryList({ categories, onEditCategory }: CategoryListProps) 
                 return (
                   <div
                     key={cat.id}
-                    className="flex items-center gap-3 border-2 border-border bg-card p-3 shadow-brutal-sm"
+                    className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-brutal-sm"
                   >
                     {/* Icon box — 48px cho touch-friendly scan + neo-brutal */}
                     <div
-                      className="flex size-12 shrink-0 items-center justify-center border-2 border-border text-white"
+                      className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border text-white"
                       style={{ backgroundColor: cat.color }}
                       aria-hidden="true"
                     >
@@ -201,7 +202,7 @@ export function CategoryList({ categories, onEditCategory }: CategoryListProps) 
                     </div>
                     {/* Name + usage count */}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-heading text-sm font-bold uppercase tracking-wide">
+                      <p className="truncate font-heading text-sm font-bold">
                         {cat.name}
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
@@ -265,12 +266,12 @@ export function CategoryList({ categories, onEditCategory }: CategoryListProps) 
                         <TableCell className="!whitespace-normal align-top">
                           <div className="flex items-start gap-3">
                             <div
-                              className="flex size-9 shrink-0 items-center justify-center border-2 border-border text-white"
+                              className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border text-white"
                               style={{ backgroundColor: cat.color }}
                             >
                               <CatIcon className="size-4" />
                             </div>
-                            <span className="font-heading font-bold uppercase leading-tight tracking-wide">
+                            <span className="font-heading font-bold leading-tight">
                               {cat.name}
                             </span>
                           </div>

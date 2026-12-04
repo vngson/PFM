@@ -8,6 +8,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Pencil } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -31,10 +33,10 @@ import {
 
 import { getIcon } from '@/features/categories/icon-catalog';
 import { useDialogFormState } from '@/lib/hooks/use-dialog-form-state';
-import { trackFormViewport } from '@/lib/form-viewport';
 import { browserPreferenceStorage, readEntryPreferences, saveEntryPreferences, type EntryTemplate } from './entry-preferences';
 import { useTransactionPreferenceUser } from './preference-scope';
 import { formatCurrency } from '@/lib/format';
+import { todayIso } from '@/lib/date';
 import { notify } from '@/lib/toast';
 import type { Account, Category, Transaction } from '@/types/database';
 import {
@@ -109,7 +111,7 @@ export function TransactionForm({
     if (!isControlled) setOpenState(next);
     onOpenChange?.(next);
   };
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFormErrorFocus(state?.fieldErrors, state);
   const [type, setType] = useState<Transaction['type']>(transaction?.type ?? 'expense');
   const [accountId, setAccountId] = useState<string>(
     transaction?.account_id ?? (accounts.some((account) => account.id === preferences.accountId) ? preferences.accountId! : accounts[0]?.id ?? ''),
@@ -137,7 +139,7 @@ export function TransactionForm({
     el.classList.add('animate-brutal-shake');
     const t = setTimeout(() => el.classList.remove('animate-brutal-shake'), 450);
     return () => clearTimeout(t);
-  }, [pending, state]);
+  }, [formRef, pending, state]);
 
   // Auto-close dialog + toast khi submit thành công
   useEffect(() => {
@@ -175,7 +177,7 @@ export function TransactionForm({
   const defaultDate = useMemo(() => {
     const v = transaction?.occurred_at ?? '';
     if (v) return v.slice(0, 10);
-    return new Date().toISOString().slice(0, 10);
+    return todayIso();
   }, [transaction]);
 
   const fieldError = (key: string): string | undefined =>
@@ -217,8 +219,7 @@ export function TransactionForm({
         <DialogTrigger render={triggerButton as React.ReactElement} />
       ) : null}
       <DialogContent
-        ref={trackFormViewport}
-        className="overflow-x-hidden overflow-y-auto max-sm:top-[calc(var(--form-viewport-top,0px)+1rem)] max-sm:left-4 max-sm:right-4 max-sm:w-auto max-sm:max-w-none max-sm:max-h-[calc(var(--form-viewport-height,100dvh)-2rem)] max-sm:translate-x-0 max-sm:translate-y-0 sm:max-h-[90vh] sm:max-w-lg"
+        className="overflow-x-hidden overflow-y-auto max-sm:top-[calc(var(--form-viewport-top,0px)+1rem)] max-sm:left-4 max-sm:right-4 max-sm:w-auto max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 sm:max-w-lg"
       >
         <DialogHeader>
           <DialogTitle>
@@ -230,6 +231,7 @@ export function TransactionForm({
         </DialogHeader>
 
         <form ref={formRef} action={formAction} onSubmit={(event) => {
+          submitPreservingValues(event, formAction);
           if (isEdit) return;
           const values = new FormData(event.currentTarget);
           submitted.current = {
@@ -240,7 +242,7 @@ export function TransactionForm({
         }}>
           <div className="space-y-4">
             {!isEdit && (presets.length > 0 || recent.length > 0) && (
-              <div className="space-y-3 border-b-2 border-border pb-4">
+              <div className="space-y-3 border-b border-border pb-4">
                 <p className="text-sm font-bold">{m.transactions_quick_templates()}</p>
                 <div className="flex flex-wrap gap-2">
                   {presets.map((preset) => <Button key={preset.icon} type="button" variant="outline" size="sm" disabled={pending} onClick={() => {
@@ -258,7 +260,7 @@ export function TransactionForm({
               </div>
             )}
             {state?.error ? (
-              <Alert variant="destructive">
+              <Alert variant="destructive" tabIndex={-1}>
                 <AlertDescription>{state.error}</AlertDescription>
               </Alert>
             ) : null}
@@ -273,7 +275,12 @@ export function TransactionForm({
                 value={type}
                 onValueChange={(v) => setType(v as Transaction['type'])}
               >
-                <SelectTrigger id="type" className="w-full">
+                <SelectTrigger
+                  id="type"
+                  aria-invalid={Boolean(fieldError('type'))}
+                  aria-describedby={fieldError('type') ? 'transactions-type-error' : undefined}
+                className="w-full"
+              >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} align="start">
@@ -285,7 +292,7 @@ export function TransactionForm({
                 </SelectContent>
               </Select>
               {fieldError('type') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="transactions-type-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('type')}
                 </p>
               ) : null}
@@ -300,7 +307,12 @@ export function TransactionForm({
                 items={accounts.map((a) => ({ value: a.id, label: a.name }))}
                 onValueChange={(v) => v && setAccountId(v)}
               >
-                <SelectTrigger id="account_id" className="w-full">
+                <SelectTrigger
+                  id="account_id"
+                  aria-invalid={Boolean(fieldError('account_id'))}
+                  aria-describedby={fieldError('account_id') ? 'transactions-account_id-error' : undefined}
+                className="w-full"
+              >
                   <SelectValue placeholder={m.transactions_form_account_label()} />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} align="start">
@@ -316,7 +328,7 @@ export function TransactionForm({
                           <span className="inline-flex items-center gap-2">
                             <span
                               className="inline-flex size-4 shrink-0 items-center justify-center border border-border"
-                              style={{ backgroundColor: acc.color ?? '#64748b' }}
+                              style={{ backgroundColor: acc.color ?? 'var(--primary-foreground)' }}
                             >
                               <Icon className="size-3 text-white" />
                             </span>
@@ -329,7 +341,7 @@ export function TransactionForm({
                 </SelectContent>
               </Select>
               {fieldError('account_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="transactions-account_id-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('account_id')}
                 </p>
               ) : null}
@@ -344,7 +356,12 @@ export function TransactionForm({
                   value={categoryId}
                 />
                 <Select modal={false} value={categoryValue} items={[{ value: FIRST_ACCOUNT, label: m.transactions_no_category() }, ...filteredCategories.map((c) => ({ value: c.id, label: c.name }))]} onValueChange={(v) => v && setCategoryId(v === FIRST_ACCOUNT ? '' : v)}>
-                  <SelectTrigger id="category_id" className="w-full">
+                  <SelectTrigger
+                    id="category_id"
+                    aria-invalid={Boolean(fieldError('category_id'))}
+                    aria-describedby={fieldError('category_id') ? 'transactions-category_id-error' : undefined}
+                className="w-full"
+              >
                     <SelectValue placeholder={m.transactions_form_category_label()} />
                   </SelectTrigger>
                   <SelectContent alignItemWithTrigger={false} align="start">
@@ -376,7 +393,7 @@ export function TransactionForm({
                   </SelectContent>
                 </Select>
                 {fieldError('category_id') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p id="transactions-category_id-error" className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('category_id')}
                   </p>
                 ) : null}
@@ -388,6 +405,8 @@ export function TransactionForm({
                 <Label htmlFor="amount">{m.transactions_form_amount_label()}</Label>
                 <Input
                   id="amount"
+                  aria-invalid={Boolean(fieldError('amount'))}
+                  aria-describedby={fieldError('amount') ? 'transactions-amount-error' : undefined}
                   name="amount"
                   type="number"
                   inputMode="decimal"
@@ -399,7 +418,7 @@ export function TransactionForm({
                   required
                 />
                 {fieldError('amount') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p id="transactions-amount-error" className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('amount')}
                   </p>
                 ) : null}
@@ -408,13 +427,14 @@ export function TransactionForm({
                 <Label htmlFor="occurred_at">{m.transactions_form_date_label()}</Label>
                 <DatePicker
                   id="occurred_at"
+                  aria-describedby={fieldError('occurred_at') ? 'transactions-occurred_at-error' : undefined}
                   name="occurred_at"
                   defaultValue={defaultDate}
                   required
                   aria-invalid={Boolean(fieldError('occurred_at'))}
                 />
                 {fieldError('occurred_at') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p id="transactions-occurred_at-error" className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('occurred_at')}
                   </p>
                 ) : null}
@@ -425,6 +445,8 @@ export function TransactionForm({
               <Label htmlFor="note">{m.transactions_form_note_label()}</Label>
               <Input
                 id="note"
+                aria-invalid={Boolean(fieldError('note'))}
+                aria-describedby={fieldError('note') ? 'transactions-note-error' : undefined}
                 name="note"
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
@@ -432,7 +454,7 @@ export function TransactionForm({
                 maxLength={200}
               />
               {fieldError('note') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="transactions-note-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('note')}
                 </p>
               ) : null}

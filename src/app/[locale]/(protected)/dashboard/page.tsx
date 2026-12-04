@@ -20,6 +20,7 @@ import { getMonthSummary } from '@/features/transactions/actions';
 import { getAccountBalances, getCategoryBreakdown, getMonthlyTrend, getMonthComparison } from '@/features/dashboard/chart-actions';
 import { MonthPicker } from '@/features/transactions/month-picker';
 import { OnboardingWizard } from '@/features/onboarding/wizard';
+import { QuickEntryButton } from '@/features/dashboard/quick-entry-button';
 import { convertToVND } from '@/lib/fx';
 import { formatCurrency, formatMonthLabel } from '@/lib/format';
 import { buildLocalizedHref } from '@/lib/i18n/locale-path';
@@ -74,7 +75,7 @@ export default async function DashboardPage({
     ]);
 
   return (
-    <div className="space-y-8 px-4 py-6 md:px-6 md:py-8 lg:mx-auto lg:max-w-6xl">
+    <div className="perlora-dashboard space-y-8 px-4 py-6 md:px-6 md:py-8 lg:mx-auto lg:max-w-6xl">
       {/* Onboarding cho first-time user (0 accounts + 0 categories). */}
       <OnboardingWizard
         accounts={(fullAccounts ?? []) as never}
@@ -82,23 +83,21 @@ export default async function DashboardPage({
       />
 
       {/* Header */}
-      <div>
-        <div className="mb-2 inline-flex border-2 border-border bg-secondary px-3 py-1 shadow-brutal-sm">
-          <span className="font-heading text-xs font-bold uppercase tracking-wider">
-            {m.dashboard_today({}, { locale })}
-          </span>
-        </div>
-        <h1 className="mt-3 font-heading text-4xl font-bold uppercase leading-tight tracking-tight">
+      <div className="perlora-welcome relative lg:pr-80">
+        <div className="perlora-eyebrow">{m.dashboard_heritage_context({}, { locale })}</div>
+        <h1 className="font-heading text-3xl font-bold leading-tight tracking-tight">
           {m.greeting_hello({ name: profile?.full_name ?? profile?.username ?? m.greeting_fallback_name({}, { locale }) }, { locale })}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Email: <span className="font-medium text-foreground">{user!.email}</span>
+          {m.dashboard_today({}, { locale })} · Email: <span className="font-medium text-foreground">{user!.email}</span>
           {' · '}
           {m.dashboard_currency_label({}, { locale })}:{' '}
           <span className="font-medium text-foreground">
             {profile?.currency_code ?? 'VND'}
           </span>
         </p>
+        <div aria-hidden="true" className="lac-birds-pattern pointer-events-none absolute -bottom-8 right-0 h-8 w-48 opacity-25 lg:bottom-auto lg:top-2 lg:h-20 lg:w-72 dark:opacity-20" />
+        <QuickEntryButton />
       </div>
 
       {/* MonthPicker: client wrapper toggle giữa loading skeleton và RSC content
@@ -126,26 +125,29 @@ export default async function DashboardPage({
       </MonthPicker>
 
       {/* Quick actions */}
-      <div className="border-2 border-border bg-card p-6 shadow-brutal">
-        <h2 className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
+      <div className="rounded-xl border border-border bg-card p-6 shadow-brutal">
+        <h2 className="font-heading text-xs font-semibold text-muted-foreground">
           {m.dashboard_quick_section({}, { locale })}
         </h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Link
+            prefetch={false}
             href={buildLocalizedHref("/accounts", locale)}
-            className="inline-flex h-12 items-center justify-between border-2 border-border bg-background px-4 font-heading text-xs font-bold uppercase tracking-wider transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
+            className="inline-flex h-12 items-center justify-between rounded-lg border border-border bg-background px-4 font-heading text-xs font-semibold transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal"
           >
             {m.dashboard_quick_accounts({}, { locale })} <ArrowRight className="size-4" />
           </Link>
           <Link
+            prefetch={false}
             href={buildLocalizedHref("/categories", locale)}
-            className="inline-flex h-12 items-center justify-between border-2 border-border bg-background px-4 font-heading text-xs font-bold uppercase tracking-wider transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
+            className="inline-flex h-12 items-center justify-between rounded-lg border border-border bg-background px-4 font-heading text-xs font-semibold transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal"
           >
             {m.dashboard_quick_categories({}, { locale })} <ArrowRight className="size-4" />
           </Link>
           <Link
+            prefetch={false}
             href={buildLocalizedHref("/transactions", locale)}
-            className="inline-flex h-12 items-center justify-between border-2 border-border bg-background px-4 font-heading text-xs font-bold uppercase tracking-wider transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
+            className="inline-flex h-12 items-center justify-between rounded-lg border border-border bg-background px-4 font-heading text-xs font-semibold transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal"
           >
             <span className="flex items-center gap-2">
               <Receipt className="size-4" /> {m.dashboard_quick_transactions({}, { locale })}
@@ -153,8 +155,9 @@ export default async function DashboardPage({
             <ArrowRight className="size-4" />
           </Link>
           <Link
+            prefetch={false}
             href={buildLocalizedHref("/budgets", locale)}
-            className="inline-flex h-12 items-center justify-between border-2 border-border bg-background px-4 font-heading text-xs font-bold uppercase tracking-wider transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal hover:-translate-x-[2px] hover:-translate-y-[2px]"
+            className="inline-flex h-12 items-center justify-between rounded-lg border border-border bg-background px-4 font-heading text-xs font-semibold transition-all shadow-brutal-sm hover:bg-secondary hover:shadow-brutal"
           >
             <span className="flex items-center gap-2">
               <Target className="size-4" /> {m.dashboard_quick_budgets({}, { locale })}
@@ -220,12 +223,12 @@ async function DashboardMonthView({ month, balances, summary: summaryPromise, co
       {/* Stat cards */}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {/* Tổng số dư */}
-        <div className="border-2 border-border bg-card p-6 text-card-foreground shadow-brutal">
-          <div className="flex items-center justify-between border-b-2 border-border pb-3">
-            <h2 className="font-heading text-xs font-bold uppercase tracking-wider">
+        <div className="perlora-balance rounded-xl border border-border bg-card p-6 text-card-foreground shadow-brutal">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <h2 className="font-heading text-xs font-semibold">
               {m.dashboard_stat_balance({}, { locale })}
             </h2>
-            <div className="inline-flex size-9 items-center justify-center border-2 border-border bg-secondary">
+            <div className="inline-flex size-9 items-center justify-center rounded-lg border border-border bg-secondary">
               <Wallet className="size-4" />
             </div>
           </div>
@@ -242,13 +245,15 @@ async function DashboardMonthView({ month, balances, summary: summaryPromise, co
           ) : (
             <div className="mt-4 space-y-1">
               {Object.entries(totalByCurrency).map(([code, total]) => (
-                <p key={code} className="font-heading text-3xl font-bold">
+                <p key={code} className="[overflow-wrap:anywhere] font-heading text-3xl font-bold">
                   {formatCurrency(total, code, locale)}
                 </p>
               ))}
-              <p className="pt-1 font-heading text-2xl font-bold text-foreground">
-                ≈ {formatCurrency(totalVnd, 'VND', locale)}
-              </p>
+              {Object.keys(totalByCurrency).some((code) => code !== 'VND') && (
+                <p className="[overflow-wrap:anywhere] pt-1 font-heading text-2xl font-bold text-foreground">
+                  ≈ {formatCurrency(totalVnd, 'VND', locale)}
+                </p>
+              )}
               <p className="pt-2 text-xs font-medium text-muted-foreground">
                 {m.dashboard_active_accounts({ count: accounts?.length ?? 0 }, { locale })}
               </p>
@@ -256,13 +261,69 @@ async function DashboardMonthView({ month, balances, summary: summaryPromise, co
           )}
         </div>
 
+        {/* Thu chi theo tháng đang xem */}
+        <div className="perlora-cashflow rounded-xl border border-border bg-card p-6 text-card-foreground shadow-brutal">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <h2 className="font-heading text-xs font-semibold">
+              {m.dashboard_stat_monthly({ month: formatMonthLabel(month, locale) }, { locale })}
+            </h2>
+            <div className="inline-flex size-9 items-center justify-center rounded-lg border border-border bg-secondary">
+              <TrendingUp className="size-4" />
+            </div>
+          </div>
+          {Object.keys(monthByCurrency).length === 0 ? (
+            <>
+              <p className="mt-4 font-heading text-4xl font-bold">—</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {m.dashboard_no_txns({}, { locale })}{' '}
+                <Link href={buildLocalizedHref("/transactions", locale)} className="font-bold text-foreground underline decoration-2 underline-offset-2">
+                  {m.dashboard_record_txn_link({}, { locale })}
+                </Link>
+              </p>
+            </>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {Object.entries(monthByCurrency).map(([code, s]) => (
+                <div key={code} className="space-y-1">
+                  <p
+                    className={`[overflow-wrap:anywhere] font-heading text-2xl font-bold ${s.net >= 0 ? 'text-income' : 'text-expense'}`}
+                  >
+                    {s.net >= 0 ? '+' : '−'}
+                    {formatCurrency(Math.abs(s.net), code, locale)}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                    <span className="inline-flex min-w-0 [overflow-wrap:anywhere] items-center gap-1 font-medium text-income">
+                      <TrendingUp className="size-3" />
+                      {formatCurrency(s.income, code, locale)}
+                    </span>
+                    <span className="inline-flex min-w-0 [overflow-wrap:anywhere] items-center gap-1 font-medium text-expense">
+                      <TrendingDown className="size-3" />
+                      {formatCurrency(s.expense, code, locale)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+              {Object.keys(monthByCurrency).length > 1 && (
+                <p
+                  className={`pt-1 font-heading text-xl font-bold ${monthNetVnd >= 0 ? 'text-income' : 'text-expense'}`}
+                >
+                  ≈ {monthNetVnd >= 0 ? '+' : '−'}
+                  {formatCurrency(Math.abs(monthNetVnd), 'VND', locale)}
+                </p>
+              )}
+              <p className="pt-2 text-xs font-medium text-muted-foreground">
+                {m.dashboard_txn_count_month({ count: txnCount }, { locale })}
+              </p>
+            </div>
+          )}
+        </div>
         {/* Categories */}
-        <div className="border-2 border-border bg-card p-6 text-card-foreground shadow-brutal">
-          <div className="flex items-center justify-between border-b-2 border-border pb-3">
-            <h2 className="font-heading text-xs font-bold uppercase tracking-wider">
+        <div className="perlora-categories rounded-xl border border-border bg-card p-6 text-card-foreground shadow-brutal">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <h2 className="font-heading text-xs font-semibold">
               {m.dashboard_stat_categories({}, { locale })}
             </h2>
-            <div className="inline-flex size-9 items-center justify-center border-2 border-border bg-accent text-accent-foreground">
+            <div className="inline-flex size-9 items-center justify-center rounded-lg border border-border bg-accent text-accent-foreground">
               <Tag className="size-4" />
             </div>
           </div>
@@ -288,67 +349,7 @@ async function DashboardMonthView({ month, balances, summary: summaryPromise, co
           )}
         </div>
 
-        {/* Thu chi theo tháng đang xem */}
-        <div className="border-2 border-border bg-card p-6 text-card-foreground shadow-brutal">
-          <div className="flex items-center justify-between border-b-2 border-border pb-3">
-            <h2 className="font-heading text-xs font-bold uppercase tracking-wider">
-              {m.dashboard_stat_monthly({ month: formatMonthLabel(month, locale) }, { locale })}
-            </h2>
-            <div className="inline-flex size-9 items-center justify-center border-2 border-border bg-secondary">
-              <TrendingUp className="size-4" />
-            </div>
-          </div>
-          {Object.keys(monthByCurrency).length === 0 ? (
-            <>
-              <p className="mt-4 font-heading text-4xl font-bold">—</p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {m.dashboard_no_txns({}, { locale })}{' '}
-                <Link href={buildLocalizedHref("/transactions", locale)} className="font-bold text-foreground underline decoration-2 underline-offset-2">
-                  {m.dashboard_record_txn_link({}, { locale })}
-                </Link>
-              </p>
-            </>
-          ) : (
-            <div className="mt-4 space-y-3">
-              {Object.entries(monthByCurrency).map(([code, s]) => (
-                <div key={code} className="space-y-1">
-                  <p
-                    className={`font-heading text-2xl font-bold ${s.net >= 0 ? 'text-income' : 'text-expense'}`}
-                  >
-                    {s.net >= 0 ? '+' : '−'}
-                    {formatCurrency(Math.abs(s.net), code, locale)}
-                  </p>
-                  <div className="flex items-center gap-3 text-xs">
-                    <span className="inline-flex items-center gap-1 font-medium text-income">
-                      <TrendingUp className="size-3" />
-                      {formatCurrency(s.income, code, locale)}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-medium text-expense">
-                      <TrendingDown className="size-3" />
-                      {formatCurrency(s.expense, code, locale)}
-                    </span>
-                  </div>
-                </div>
-              ))}
-              {Object.keys(monthByCurrency).length > 1 && (
-                <p
-                  className={`pt-1 font-heading text-xl font-bold ${monthNetVnd >= 0 ? 'text-income' : 'text-expense'}`}
-                >
-                  ≈ {monthNetVnd >= 0 ? '+' : '−'}
-                  {formatCurrency(Math.abs(monthNetVnd), 'VND', locale)}
-                </p>
-              )}
-              <p className="pt-2 text-xs font-medium text-muted-foreground">
-                {m.dashboard_txn_count_month({ count: txnCount }, { locale })}
-              </p>
-            </div>
-          )}
-        </div>
       </div>
-
-      <Suspense fallback={<SkeletonCard rows={3} />}>
-        <MonthInsights month={month} data={comparison} />
-      </Suspense>
 
       {/* Charts grid — stream với skeleton fallback */}
       <Suspense
@@ -362,6 +363,9 @@ async function DashboardMonthView({ month, balances, summary: summaryPromise, co
         }
       >
         <DashboardCharts y={y} m={monthNum} trend={trend} breakdown={breakdown} balances={balances} />
+      </Suspense>
+      <Suspense fallback={<SkeletonCard rows={3} />}>
+        <MonthInsights month={month} data={comparison} />
       </Suspense>
     </>
   );

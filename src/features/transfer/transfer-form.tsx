@@ -8,10 +8,12 @@
 // - Nhập amount, DatePicker mặc định hôm nay, note optional.
 // - Validation: from !== to (server), cash → cash (server), amount > 0.
 // - Khi chọn from = account X, dropdown "to" hiển thị tất cả account khác X.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -36,6 +38,7 @@ import {
 import { getIcon } from '@/features/categories/icon-catalog';
 import { useDialogFormState } from '@/lib/hooks/use-dialog-form-state';
 import { formatCurrency } from '@/lib/format';
+import { todayIso } from '@/lib/date';
 import { notify } from '@/lib/toast';
 import type { Account, Category } from '@/types/database';
 import { createTransfer, type ActionState } from './actions';
@@ -50,10 +53,6 @@ interface TransferFormProps {
   accounts: Pick<Account, 'id' | 'name' | 'type' | 'currency_code' | 'color' | 'icon_name'>[];
 }
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 
 export function TransferForm({ accounts, categories }: TransferFormProps) {
   const action = createTransfer;
@@ -63,7 +62,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
   );
 
   const [open, setOpen] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFormErrorFocus(state?.fieldErrors, state);
 
   const [fromId, setFromId] = useState<string>(accounts[0]?.id ?? '');
   const [toId, setToId] = useState<string>(accounts[1]?.id ?? '');
@@ -120,7 +119,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
       const t = setTimeout(() => el.classList.remove('animate-brutal-shake'), 450);
       return () => clearTimeout(t);
     }
-  }, [state]);
+  }, [formRef, state]);
 
   const fieldError = (key: string): string | undefined =>
     state?.fieldErrors?.[key]?.[0];
@@ -139,16 +138,16 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger render={triggerButton as React.ReactElement} />
-      <DialogContent className="overflow-y-auto sm:max-h-[90vh] sm:max-w-md">
+      <DialogContent className="overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{m.transfer_form_title()}</DialogTitle>
           <DialogDescription>{m.transfer_form_desc()}</DialogDescription>
         </DialogHeader>
 
-        <form ref={formRef} action={formAction}>
+        <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)}>
           <div className="space-y-4">
             {state?.error ? (
-              <Alert variant="destructive">
+              <Alert variant="destructive" tabIndex={-1}>
                 <AlertDescription>{state.error}</AlertDescription>
               </Alert>
             ) : null}
@@ -164,7 +163,11 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                 ]}
                 onValueChange={(v) => v && v !== FIRST_ACCOUNT && setFromId(v)}
               >
-                <SelectTrigger id="from_account_id" className="w-full">
+                <SelectTrigger
+                  id="from_account_id"
+                  aria-invalid={Boolean(fieldError('from_account_id'))}
+                  aria-describedby={fieldError('from_account_id') ? 'transfer-from_account_id-error' : undefined}
+                  className="w-full">
                   <SelectValue placeholder={m.transfer_from_placeholder()} />
                 </SelectTrigger>
                 <SelectContent>
@@ -175,7 +178,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                         <span className="inline-flex items-center gap-2">
                           <span
                             className="inline-flex size-4 shrink-0 items-center justify-center border border-border text-white"
-                            style={{ backgroundColor: acc.color ?? '#64748b' }}
+                            style={{ backgroundColor: acc.color ?? 'var(--primary-foreground)' }}
                           >
                             <Icon className="size-3" />
                           </span>
@@ -187,7 +190,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                 </SelectContent>
               </Select>
               {fieldError('from_account_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="transfer-from_account_id-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('from_account_id')}
                 </p>
               ) : null}
@@ -204,7 +207,11 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                 ]}
                 onValueChange={(v) => v && v !== FIRST_ACCOUNT && setToId(v)}
               >
-                <SelectTrigger id="to_account_id" className="w-full">
+                <SelectTrigger
+                  id="to_account_id"
+                  aria-invalid={Boolean(fieldError('to_account_id'))}
+                  aria-describedby={fieldError('to_account_id') ? 'transfer-to_account_id-error' : undefined}
+                  className="w-full">
                   <SelectValue placeholder={m.transfer_to_placeholder()} />
                 </SelectTrigger>
                 <SelectContent>
@@ -220,7 +227,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                           <span className="inline-flex items-center gap-2">
                             <span
                               className="inline-flex size-4 shrink-0 items-center justify-center border border-border text-white"
-                              style={{ backgroundColor: acc.color ?? '#64748b' }}
+                              style={{ backgroundColor: acc.color ?? 'var(--primary-foreground)' }}
                             >
                               <Icon className="size-3" />
                             </span>
@@ -233,7 +240,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                 </SelectContent>
               </Select>
               {fieldError('to_account_id') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="transfer-to_account_id-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('to_account_id')}
                 </p>
               ) : null}
@@ -243,6 +250,8 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
               <Label htmlFor="amount">{m.transfer_amount_label()}</Label>
               <Input
                 id="amount"
+                aria-invalid={Boolean(fieldError('amount'))}
+                aria-describedby={fieldError('amount') ? 'transfer-amount-error' : undefined}
                 name="amount"
                 type="number"
                 step="any"
@@ -253,7 +262,7 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
                 required
               />
               {fieldError('amount') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="transfer-amount-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('amount')}
                 </p>
               ) : null}
@@ -263,13 +272,14 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
               <Label htmlFor="occurred_at">{m.transactions_form_date_label()}</Label>
               <DatePicker
                 id="occurred_at"
+                aria-describedby={fieldError('occurred_at') ? 'transfer-occurred_at-error' : undefined}
                 name="occurred_at"
                 defaultValue={occurredAt}
                 required
                 aria-invalid={Boolean(fieldError('occurred_at'))}
               />
               {fieldError('occurred_at') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="transfer-occurred_at-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('occurred_at')}
                 </p>
               ) : null}
@@ -279,12 +289,14 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
               <Label htmlFor="note">{m.transactions_form_note_label()}</Label>
               <Input
                 id="note"
+                aria-invalid={Boolean(fieldError('note'))}
+                aria-describedby={fieldError('note') ? 'transfer-note-error' : undefined}
                 name="note"
                 placeholder={m.transfer_note_placeholder()}
                 maxLength={200}
               />
               {fieldError('note') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="transfer-note-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('note')}
                 </p>
               ) : null}
@@ -293,31 +305,31 @@ export function TransferForm({ accounts, categories }: TransferFormProps) {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="transfer_fee">{m.transactions_operation_fee()}</Label>
-                <Input id="transfer_fee" name="fee" type="number" min="0" step="0.01" value={fee} onChange={(event) => setFee(event.target.value)} />
-                {fieldError('fee') && <p className="text-sm text-destructive">{fieldError('fee')}</p>}
+                <Input id="transfer_fee" aria-invalid={Boolean(fieldError('fee'))} aria-describedby={fieldError('fee') ? 'transfer-fee-error' : undefined} name="fee" type="number" min="0" step="0.01" value={fee} onChange={(event) => setFee(event.target.value)} />
+                {fieldError('fee') && <p id="transfer-fee-error" className="text-sm text-destructive">{fieldError('fee')}</p>}
               </div>
               {Number(fee) > 0 && <div className="space-y-2">
                 <Label htmlFor="fee_category_id">{m.transactions_form_category_label()}</Label>
                 <input type="hidden" name="fee_category_id" value={feeCategoryId} />
                 <Select value={feeCategoryId || FIRST_ACCOUNT} items={expenseCategories.map((category) => ({ value: category.id, label: category.name }))} onValueChange={(value) => value && setFeeCategoryId(value)}>
-                  <SelectTrigger id="fee_category_id" className="w-full"><SelectValue placeholder={m.transactions_form_category_label()} /></SelectTrigger>
+                  <SelectTrigger id="fee_category_id" aria-invalid={Boolean(fieldError('fee_category_id'))} aria-describedby={fieldError('fee_category_id') ? 'transfer-fee_category_id-error' : undefined} className="w-full"><SelectValue placeholder={m.transactions_form_category_label()} /></SelectTrigger>
                   <SelectContent>{expenseCategories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}</SelectContent>
                 </Select>
-                {fieldError('fee_category_id') && <p className="text-sm text-destructive">{fieldError('fee_category_id')}</p>}
+                {fieldError('fee_category_id') && <p id="transfer-fee_category_id-error" className="text-sm text-destructive">{fieldError('fee_category_id')}</p>}
               </div>}
             </div>
 
             {/* Preview (read-only) */}
             {fromAcc && toAcc && amountNum > 0 ? (
-              <div className="border-2 border-border bg-secondary/30 p-3">
-                <div className="font-heading text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <div className="rounded-xl border border-border bg-secondary/30 p-3">
+                <div className="font-heading text-xs font-semibold text-muted-foreground">
                   {m.transfer_form_title()}
                 </div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="font-mono text-2xl font-bold">{formatCurrency(amountNum, fromAcc.currency_code)}</span>
+                <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-2">
+                  <span className="min-w-0 [overflow-wrap:anywhere] font-mono text-2xl font-bold">{formatCurrency(amountNum, fromAcc.currency_code)}</span>
                 </div>
                 <p className="mt-2 text-sm">{m.transactions_operation_fee()}: {formatCurrency(Number(fee) || 0, fromAcc.currency_code)}</p>
-                <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 [overflow-wrap:anywhere] text-xs text-muted-foreground">
                   <span>{fromAcc.name}</span>
                   <ArrowLeftRight className="size-3" />
                   <span>{toAcc.name}</span>

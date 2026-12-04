@@ -9,7 +9,7 @@
 //     "Sinh GD" vẫn là button nổi bật khi due=true).
 // Desktop (≥md): row ngang icon + info + amount + 3 button rows (giống cũ).
 //
-// Neo-brutalism: border-2 + shadow-brutal-sm + accent theo type.
+// Màu trạng thái giúp phân biệt các loại giao dịch định kỳ.
 // Một số row actions: generate (primary), edit, pause/resume, delete.
 
 import { useState, useTransition } from 'react';
@@ -194,7 +194,7 @@ export function RecurringList({
         return (
           <div
             key={row.id}
-            className={`flex flex-col gap-2 border-2 border-border bg-card p-2.5 shadow-brutal-sm transition-opacity lg:flex-row lg:items-center lg:gap-4 lg:p-4 ${
+            className={`flex flex-col gap-2 rounded-xl border border-border bg-card p-2.5 shadow-brutal-sm transition-opacity lg:flex-row lg:items-center lg:gap-4 lg:p-4 ${
               !row.is_active ? 'opacity-60' : ''
             }`}
           >
@@ -204,11 +204,11 @@ export function RecurringList({
             <div className="flex items-start gap-2.5">
               {/* Icon block */}
               <div
-                className="flex size-10 shrink-0 items-center justify-center border-2 border-border text-white lg:size-12"
+                className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-white lg:size-12"
                 style={{
                   backgroundColor:
                     row.category?.color ??
-                    (row.type === 'income' ? '#7fb069' : '#ff4d4d'),
+                    (row.type === 'income' ? 'var(--income)' : 'var(--expense)'),
                 }}
                 aria-hidden="true"
               >
@@ -229,13 +229,13 @@ export function RecurringList({
                 {/* Row 1 — title (trái) + amount desktop (phải) cùng baseline.
                     Mobile: amount nằm ở row 2 (cùng badges). */}
                 <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="w-full lg:w-72 font-heading text-sm font-bold uppercase leading-tight tracking-wide">
+                  <h3 className="min-w-0 w-full [overflow-wrap:anywhere] lg:w-72 font-heading text-sm font-bold leading-tight">
                     {row.category?.name ?? TYPE_META[rType].label()}
                   </h3>
                   {/* Amount desktop inline — ẩn <lg, khi đó amount desktop
                       column riêng phía sau info section vẫn lo. */}
                   <span
-                    className={`hidden shrink-0 font-heading text-lg font-bold leading-tight tabular-nums lg:inline ${meta.color}`}
+                    className={`hidden min-w-0 [overflow-wrap:anywhere] font-heading text-lg font-bold leading-tight tabular-nums lg:inline ${meta.color}`}
                   >
                     {row.type === 'income' ? '+' : '−'}{' '}
                     {formatCurrency(Number(row.amount), row.account.currency_code)}
@@ -245,7 +245,7 @@ export function RecurringList({
                 {/* Row 2 — amount mobile cùng row với badges. Left: badges
                     (CHI/THU + frequency + paused). Right: amount (tabular-nums
                     đỏ/xanh). */}
-                <div className="mt-1 flex items-center justify-between gap-2 lg:hidden">
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-2 lg:hidden">
                   <div className="flex flex-wrap items-center gap-1">
                     <Badge variant={meta.badge} size="sm" className="px-1.5">
                       {meta.label()}
@@ -264,7 +264,7 @@ export function RecurringList({
                     ) : null}
                   </div>
                   <span
-                    className={`shrink-0 whitespace-nowrap font-heading text-sm font-bold tabular-nums ${meta.color}`}
+                    className={`min-w-0 [overflow-wrap:anywhere] font-heading text-sm font-bold tabular-nums ${meta.color}`}
                   >
                     {row.type === 'income' ? '+' : '−'}{' '}
                     {formatCurrency(Number(row.amount), row.account.currency_code)}
@@ -296,7 +296,7 @@ export function RecurringList({
                   <span className="inline-flex items-center gap-1">
                     <span
                       className="inline-flex size-3 shrink-0 items-center justify-center border border-border"
-                      style={{ backgroundColor: row.account.color ?? '#64748b' }}
+                      style={{ backgroundColor: row.account.color ?? 'var(--primary-foreground)' }}
                     >
                       <AccIcon className="size-2 text-white" />
                     </span>

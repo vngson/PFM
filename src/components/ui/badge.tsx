@@ -4,9 +4,8 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
-// Neo-brutalism badge: không radius, border-2 đen, font đậm uppercase nhỏ.
 const badgeVariants = cva(
-  "group/badge inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden border-2 border-border px-2.5 py-0.5 font-heading text-xs font-bold uppercase tracking-wide whitespace-nowrap transition-all focus-visible:translate-x-[1px] focus-visible:translate-y-[1px] focus-visible:shadow-brutal-sm aria-invalid:border-destructive [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "group/badge inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2.5 py-0.5 font-heading text-xs font-semibold whitespace-nowrap transition-all focus-visible:shadow-brutal-sm aria-invalid:border-destructive [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
     variants: {
       variant: {
@@ -16,24 +15,24 @@ const badgeVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground",
         outline:
-          "bg-background text-foreground",
+          "border-border bg-background text-foreground",
         ghost: "border-transparent",
-        link: "border-transparent text-primary underline-offset-4 hover:underline",
+        link: "border-transparent text-foreground underline-offset-4 hover:underline",
         success:
           "bg-success text-success-foreground",
         warning:
           "bg-warning text-warning-foreground",
         expense:
-          "bg-expense text-white",
+          "bg-expense text-destructive-foreground",
         income:
-          "bg-income text-white",
+          "bg-income text-success-foreground",
       },
       size: {
         // Default — chiếm nhiều width, dùng cho desktop.
         default: "h-6 px-2.5 text-xs",
         // Compact — giảm height/padding/text để list dày trên mobile có
         // đủ chỗ cho name + amount mà vẫn show được nhiều badge.
-        sm: "h-5 gap-0.5 px-1.5 text-[10px] tracking-wide",
+        sm: "h-5 gap-0.5 px-1.5 text-[10px]",
       },
     },
     defaultVariants: {

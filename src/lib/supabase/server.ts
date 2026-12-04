@@ -3,6 +3,8 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
+import { headers } from 'next/headers';
+import { authCookieBinding, readRequestUser, REQUEST_USER_HEADER } from './request-user';
 
 /**
  * Lấy Supabase client phía server. Tự động forward cookies từ request
@@ -39,6 +41,11 @@ export const createClient = cache(async function createClient() {
 
 /** Xác thực với Supabase một lần trong mỗi lượt render. */
 export const getUser = cache(async () => {
+  const requestHeaders = await headers();
+  // Server Actions may have signed out/refreshed since proxy ran: use mutable cookies(), not the original header.
+  const currentCookies = await cookies();
+  const user = readRequestUser(requestHeaders.get(REQUEST_USER_HEADER), authCookieBinding(currentCookies.getAll()));
+  if (user) return { data: { user }, error: null };
   const supabase = await createClient();
   return supabase.auth.getUser();
 });

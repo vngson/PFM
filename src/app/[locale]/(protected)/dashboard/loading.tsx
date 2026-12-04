@@ -7,13 +7,14 @@ import {
 
 export default function DashboardLoading() {
   return (
-    <div className="space-y-6 px-4 py-6 md:px-6 md:py-8 lg:mx-auto lg:max-w-6xl">
-      <div className="mb-2 h-6 w-24 border-2 border-border bg-muted shadow-brutal-sm" />
-      <div className="mt-3 h-10 w-64 bg-muted" />
-      <div className="mt-2 h-4 w-96 bg-muted" />
+    <div className="perlora-dashboard space-y-6 px-4 py-6 md:px-6 md:py-8 lg:mx-auto lg:max-w-6xl">
+      <div className="perlora-welcome space-y-3">
+        <div className="h-3 w-64 max-w-full rounded-md bg-muted" />
+        <div className="h-10 w-96 max-w-full rounded-lg bg-muted" />
+        <div className="h-4 w-full max-w-96 rounded-md bg-muted" />
+      </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <SkeletonStat />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <SkeletonStat />
         <SkeletonStat />
         <SkeletonStat />

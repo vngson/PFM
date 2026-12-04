@@ -1,6 +1,6 @@
-# Personal Finance Manager
+# Perlora
 
-> Quản lý tài chính cá nhân — multi-currency, multi-locale, neo-brutalism UI.
+> Quản lý tài chính cá nhân — multi-currency, multi-locale, nhận diện rồng son Perlora và điểm nhấn vàng.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-149eca)](https://react.dev)
@@ -19,11 +19,11 @@
 - 🔁 **Recurring** — daily / weekly / monthly / yearly rules, calendar view, auto-generate transactions đến hạn
 - 🔍 **Command palette** — search toàn app (Cmd/Ctrl + K)
 - 🌍 **i18n song ngữ** — `vi` (base) + `en`, URL strategy `/en/*`, paraglide v2
-- 🎨 **Neo-brutalism UI** — bold borders + hard shadows + offset transforms
+- 🎨 **Perlora UI** — nền kem, sắc son trầm, điểm nhấn vàng, viền mảnh và góc bo nhẹ
 - 🌓 **Dark mode** — 3-state toggle (light / dark / system) qua `next-themes`
 - 🔐 **Auth** — Supabase email/password, email confirmation, session refresh qua SSR
 - 🛡️ **PDPD-compliant** — soft delete 30 ngày grace period, data export + audit log, consent records
-- 📱 **Responsive** — desktop header + mobile bottom nav + FAB, neo-brutalism giữ trên mọi breakpoint
+- 📱 **Responsive** — desktop header + mobile bottom nav + FAB, nhận diện Perlora nhất quán trên mọi breakpoint
 
 ## 🧱 Tech Stack
 
@@ -51,7 +51,7 @@ src/
 │   │   ├── (public)/          # privacy, terms
 │   │   ├── account-deleted/   # PDPD soft-delete countdown + restore
 │   │   └── auth/callback/     # email confirmation route handler
-│   └── globals.css            # Tailwind + design tokens (neo-brutalism)
+│   └── globals.css            # Tailwind + Perlora design tokens
 ├── components/                # Shared, không gắn feature cụ thể
 │   ├── a11y/ branding/ i18n/ legal/ theme/ ui/
 ├── features/                  # Vertical slices — mỗi feature = tên miền

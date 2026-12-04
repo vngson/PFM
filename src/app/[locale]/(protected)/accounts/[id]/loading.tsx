@@ -8,7 +8,7 @@ export default function AccountDetailLoading() {
       <div className="h-5 w-32 bg-muted" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="size-14 border-2 border-border bg-muted" />
+          <div className="size-14 rounded-lg border border-border bg-muted" />
           <div>
             <div className="h-9 w-48 bg-muted" />
             <div className="mt-2 h-4 w-32 bg-muted" />
@@ -16,7 +16,7 @@ export default function AccountDetailLoading() {
         </div>
         <div className="h-12 w-48 bg-muted" />
       </div>
-      <div className="h-24 w-full border-2 border-border bg-muted" />
+      <div className="h-24 w-full rounded-xl border border-border bg-muted" />
       <SkeletonTable rows={6} cols={4} />
     </div>
   );

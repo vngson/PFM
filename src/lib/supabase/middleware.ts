@@ -1,6 +1,7 @@
 // Helper để refresh session trong middleware.
 // Tách ra để middleware.ts ở root được gọn.
 import { createServerClient } from '@supabase/ssr';
+import { AuthError } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
 
 const SUPABASE_AUTH_COOKIES = [
@@ -37,7 +38,7 @@ function clearAuthCookies(request: NextRequest, response: NextResponse) {
  * key rotate, session bị revoke) → clear auth cookies để client không bị
  * stuck với stale token. Browser sẽ thấy như chưa login.
  */
-export async function updateSession(request: NextRequest) {
+export async function updateSession(request: NextRequest, verifyUser = false) {
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -61,15 +62,31 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // Luôn gọi getUser() để refresh session nếu cần.
-  // Đây là cách chuẩn theo docs của @supabase/ssr — KHÔNG dùng getSession() vì không an toàn.
-  const { data: { user }, error } = await supabase.auth.getUser();
+  // Start authoritative verification early so proxy can overlap it with the profile read.
+  const verifiedUser = verifyUser ? supabase.auth.getUser().catch(() => ({
+    data: { user: null }, error: new AuthError('Authentication unavailable'),
+  })) : null;
+
+  // Verify signature/expiry locally; only verified subjects may start an owner-filtered profile read.
+  const { data, error: claimsError } = await supabase.auth.getClaims();
+  const subject = data?.claims?.sub;
+  let user: { id: string } | null = !claimsError && typeof subject === 'string' && subject.length > 0
+    ? { id: subject }
+    : null;
+  let error = claimsError;
+  if (!user) {
+    // Preserve the existing server verification when claims cannot be verified (e.g. JWKS unavailable).
+    const verified = await (verifiedUser ?? supabase.auth.getUser());
+    user = verified.data.user;
+    error = verified.error ?? claimsError;
+  }
 
   // Stale refresh token → clear cookies để request tiếp theo redirect về /login
   // thay vì lặp lại lỗi và throw trong requireUser.
-  if (error && (error.code === 'refresh_token_not_found' || error.code === 'invalid_grant')) {
+  if (!user && error && (error.code === 'refresh_token_not_found' || error.code === 'invalid_grant')) {
     clearAuthCookies(request, supabaseResponse);
   }
 
-  return { response: supabaseResponse, supabase, user };
+  // getUser() can still refresh cookies while the profile read is running.
+  return { get response() { return supabaseResponse; }, supabase, user, verifiedUser };
 }

@@ -4,11 +4,13 @@
 // - Nếu truyền `account` → mode edit
 // - Nếu không → mode create
 // Submit qua Server Action, hiển thị lỗi qua useActionState.
-// Neo-brutalism: color swatches vuông + icon grid sticker style.
+// Color swatches và icon grid giữ trạng thái chọn rõ ràng.
 import { useEffect, useState } from 'react';
 import { Plus, Pencil } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -86,6 +88,8 @@ export function AccountForm({
   const [color, setColor] = useState<string>(account?.color ?? '#3b82f6');
   const [iconName, setIconName] = useState<string>(account?.icon_name ?? '');
 
+  const formRef = useFormErrorFocus(state?.fieldErrors, state);
+
   const fieldError = (key: string): string | undefined =>
     state?.fieldErrors?.[key]?.[0];
 
@@ -113,7 +117,7 @@ export function AccountForm({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {hideTrigger ? null : <DialogTrigger render={triggerButton as React.ReactElement} />}
-      <DialogContent className="overflow-y-auto sm:max-h-[90vh] sm:max-w-lg">
+      <DialogContent className="overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {isEdit ? m.accounts_form_edit_title() : m.accounts_form_create_title()}
@@ -125,10 +129,10 @@ export function AccountForm({
           </DialogDescription>
         </DialogHeader>
 
-        <form action={formAction}>
+        <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)}>
           <div className="space-y-4">
             {state?.error ? (
-              <Alert variant="destructive">
+              <Alert variant="destructive" tabIndex={-1}>
                 <AlertDescription>{state.error}</AlertDescription>
               </Alert>
             ) : null}
@@ -137,13 +141,15 @@ export function AccountForm({
               <Label htmlFor="name">{m.accounts_form_name_label()}</Label>
               <Input
                 id="name"
+                aria-invalid={Boolean(fieldError('name'))}
+                aria-describedby={fieldError('name') ? 'accounts-name-error' : undefined}
                 name="name"
                 defaultValue={account?.name ?? ''}
                 placeholder={m.accounts_form_name_placeholder()}
                 required
               />
               {fieldError('name') ? (
-                <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                <p id="accounts-name-error" className="font-heading text-xs font-semibold text-destructive">
                   ⚠ {fieldError('name')}
                 </p>
               ) : null}
@@ -158,7 +164,8 @@ export function AccountForm({
                   value={type}
                   onValueChange={(v) => setType(v as Account['type'])}
                 >
-                  <SelectTrigger id="type" className="w-full">
+                  <SelectTrigger
+                    id="type" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -178,8 +185,15 @@ export function AccountForm({
                   name="currency_code"
                   defaultValue={account?.currency_code ?? 'VND'}
                   maxLength={3}
+                  aria-invalid={Boolean(fieldError('currency_code'))}
+                  aria-describedby={fieldError('currency_code') ? 'currency-code-error' : undefined}
                   required
                 />
+                {fieldError('currency_code') ? (
+                  <p id="currency-code-error" className="font-heading text-xs font-semibold text-destructive">
+                    ⚠ {fieldError('currency_code')}
+                  </p>
+                ) : null}
               </div>
             </div>
 
@@ -188,6 +202,8 @@ export function AccountForm({
                 <Label htmlFor="initial_balance">{m.accounts_form_balance_label()}</Label>
                 <Input
                   id="initial_balance"
+                  aria-invalid={Boolean(fieldError('initial_balance'))}
+                  aria-describedby={fieldError('initial_balance') ? 'accounts-initial_balance-error' : undefined}
                   name="initial_balance"
                   type="number"
                   step="any"
@@ -196,14 +212,14 @@ export function AccountForm({
                   required
                 />
                 {fieldError('initial_balance') ? (
-                  <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+                  <p id="accounts-initial_balance-error" className="font-heading text-xs font-semibold text-destructive">
                     ⚠ {fieldError('initial_balance')}
                   </p>
                 ) : null}
               </div>
             ) : null}
 
-            {/* Color picker — neo-brutalism: square swatches with hard border */}
+            {/* Color picker */}
             <div className="space-y-2">
               <Label>{m.accounts_form_color_label()}</Label>
               <input type="hidden" name="color" value={color} />
@@ -215,10 +231,10 @@ export function AccountForm({
                     title={c.label()}
                     aria-label={m.common_color_label({ label: c.label() })}
                     onClick={() => setColor(c.value)}
-                    className={`size-8 border-2 border-border transition-all ${
+                    className={`size-8 rounded-lg border border-border transition-all ${
                       color === c.value
-                        ? 'shadow-brutal-sm -translate-x-[2px] -translate-y-[2px]'
-                        : 'hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-brutal-sm'
+                        ? 'ring-2 ring-primary ring-offset-2 ring-offset-card'
+                        : 'hover:ring-2 hover:ring-border hover:ring-offset-2 hover:ring-offset-card'
                     }`}
                     style={{ backgroundColor: c.value }}
                   />
@@ -226,20 +242,20 @@ export function AccountForm({
               </div>
             </div>
 
-            {/* Icon picker — sticker style */}
+            {/* Icon picker */}
             <div className="space-y-2">
               <Label>{m.accounts_form_icon_label()}</Label>
               <input type="hidden" name="icon_name" value={iconName} />
-              <div className="grid max-h-32 grid-cols-8 gap-1.5 overflow-y-auto border-2 border-border p-2 sm:grid-cols-10">
+              <div className="grid max-h-32 grid-cols-[repeat(auto-fit,minmax(2.25rem,1fr))] gap-1.5 overflow-y-auto rounded-xl border border-border p-2">
                 {ICON_CATALOG.map(({ name, Icon }) => (
                   <button
                     key={name}
                     type="button"
                     title={name}
                     onClick={() => setIconName(iconName === name ? '' : name)}
-                    className={`flex size-9 items-center justify-center border-2 transition-all ${
+                    className={`flex size-9 items-center justify-center rounded-lg border transition-all ${
                       iconName === name
-                        ? 'border-foreground bg-foreground text-background rotate-[-3deg] scale-110 shadow-brutal-sm'
+                        ? 'border-foreground bg-foreground text-background shadow-brutal-sm'
                         : 'border-border hover:bg-muted'
                     }`}
                   >

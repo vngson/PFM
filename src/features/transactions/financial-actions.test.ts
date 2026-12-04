@@ -186,3 +186,32 @@ describe('operation ownership and whole-group mutations', () => {
   });
 
 });
+
+describe('movement mock edge cases', () => {
+  it('keeps same-bank withdrawal fees separate and supports free cross-bank withdrawals', async () => {
+    responses.set('accounts', [ok(source), ok(source), ok(cash)]);
+    responses.set('categories', [ok({ id: CAT, type: 'expense' })]);
+    expect(await createWithdrawal(null, withdrawal({ category_id: CAT, fee: '2' }))).toBeNull();
+    expect(posted()).toHaveLength(3);
+    expect(posted().filter(row => row.operation_role === 'fee')).toMatchObject([{ account_id: A, amount: 2 }]);
+    writes.length = 0;
+    responses.set('accounts', [ok(source), ok(bank), ok(cash)]);
+    expect(await createWithdrawal(null, withdrawal({ withdrawal_bank_account_id: B }))).toBeNull();
+    expect(posted()).toHaveLength(4);
+    expect(posted().every(row => row.operation_role === 'movement')).toBe(true);
+  });
+
+  it('returns a recoverable form error when creating the cash wallet fails', async () => {
+    responses.set('accounts', [ok(source), ok(source), ok(null), { data: null, error: { message: 'Mock cash creation failure' } }]);
+    expect((await createWithdrawal(null, withdrawal()))?.error).toBeTruthy();
+    expect(writes.filter(write => write.table === 'transactions')).toHaveLength(0);
+  });
+
+  it('returns an insertion error without attempting separate partial posting writes', async () => {
+    responses.set('accounts', [ok([source, bank])]);
+    responses.set('transactions', [{ data: null, error: { code: '23514', message: 'Mock batch rejected' } }]);
+    expect((await createTransfer(null, transfer()))?.error).toBeTruthy();
+    expect(writes).toHaveLength(1);
+    expect(posted()).toHaveLength(2);
+  });
+});

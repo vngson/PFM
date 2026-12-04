@@ -36,12 +36,12 @@ export function OperationDialog({ transaction, onClose }: { transaction: Transac
         <Button type="button" variant="outline" onClick={() => { setResult(null); setRetry((value) => value + 1); }}>{m.transactions_operation_retry()}</Button>
       </div> : rows.length === 0 ? <p className="text-sm">{m.transactions_empty_title()}</p> : <div className="space-y-4">
         <p className="text-sm font-bold">{m.transactions_operation_path({ from, to })}</p>
-        <dl className="grid grid-cols-2 gap-4 border-b-2 border-border pb-4 text-sm">
+        <dl className="grid grid-cols-2 gap-4 border-b border-border pb-4 text-sm">
           <div><dt className="text-muted-foreground">{m.transactions_operation_amount()}</dt><dd className="mt-1 font-bold tabular-nums">{formatCurrency(Number(amount), currency)}</dd></div>
           <div><dt className="text-muted-foreground">{m.transactions_operation_fee()}</dt><dd className="mt-1 font-bold tabular-nums">{formatCurrency(fee, currency)}</dd></div>
         </dl>
         <ul className="space-y-3">
-          {rows.map((row) => <li key={row.id} className="border-2 border-border p-3">
+          {rows.map((row) => <li key={row.id} className="rounded-xl border border-border p-3">
             <div className="flex items-start justify-between gap-3 text-sm">
               <div className="min-w-0"><p className="font-bold">{row.account.name}</p><p className="mt-1 text-xs text-muted-foreground">{row.operation_role === 'fee' ? m.transactions_operation_fee() : m.transactions_operation_movement()} · {row.occurred_at}</p></div>
               <span className="shrink-0 font-bold tabular-nums">{row.type === 'income' ? '+' : '−'} {formatCurrency(row.amount, row.account.currency_code)}</span>

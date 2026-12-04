@@ -1,6 +1,6 @@
 'use client';
 
-// ChartCard: wrapper với header + neo-brutalism border.
+// ChartCard: panel biểu đồ với tiêu đề và ngữ cảnh tiền tệ.
 // Dùng chung cho MonthlyTrend / CategoryBreakdown / AccountBalances.
 import type { ReactNode } from 'react';
 
@@ -14,10 +14,10 @@ interface ChartCardProps {
 
 export function ChartCard({ title, subtitle, children, badge }: ChartCardProps) {
   return (
-    <div className="border-2 border-border bg-card p-5 shadow-brutal-sm">
-      <div className="flex items-center justify-between border-b-2 border-border pb-3">
-        <div>
-          <h2 className="font-heading text-xs font-bold uppercase tracking-wider">
+    <div className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-brutal-sm">
+      <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
+        <div className="min-w-0 break-words">
+          <h2 className="font-heading text-xs font-semibold">
             {title}
           </h2>
           {subtitle ? (
@@ -25,12 +25,12 @@ export function ChartCard({ title, subtitle, children, badge }: ChartCardProps) 
           ) : null}
         </div>
         {badge ? (
-          <span className="inline-flex border-2 border-border bg-secondary px-2 py-0.5 font-mono text-xs font-bold uppercase">
+          <span className="inline-flex shrink-0 rounded-lg border border-border bg-secondary px-2 py-0.5 font-mono text-xs font-semibold">
             {badge}
           </span>
         ) : null}
       </div>
-      <div className="pt-4">{children}</div>
+      <div className="min-w-0 pt-4">{children}</div>
     </div>
   );
 }

@@ -4,7 +4,6 @@ import { AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
-  CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
@@ -22,15 +21,14 @@ export default async function ErrorPage({ searchParams }: ErrorPageProps) {
 
   return (
     <Card className="w-full text-center">
-      <CardHeader className="items-center">
-        <div className="mb-2 inline-flex size-16 items-center justify-center border-2 border-border bg-destructive text-destructive-foreground shadow-brutal-sm">
+      <CardHeader className="items-center justify-items-center">
+        <div className="mb-2 inline-flex size-16 items-center justify-center rounded-2xl border border-border bg-destructive text-destructive-foreground">
           <AlertCircle className="size-8" aria-hidden="true" />
         </div>
         <CardTitle className="text-2xl">{m.auth_error_title()}</CardTitle>
-        <CardDescription>{message ?? m.auth_error_default()}</CardDescription>
+        <CardDescription className="[overflow-wrap:anywhere]">{message ?? m.auth_error_default()}</CardDescription>
       </CardHeader>
-      <CardContent />
-      <CardFooter className="justify-center gap-2">
+      <CardFooter className="flex-col items-stretch justify-center gap-2 bg-transparent sm:flex-row sm:flex-wrap sm:items-center">
         <Button variant="outline" nativeButton={false} render={<Link href={buildLocalizedHref("/login", getLocale())} />}>
           {m.auth_error_back_login()}
         </Button>

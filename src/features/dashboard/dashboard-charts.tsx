@@ -51,7 +51,6 @@ async function TrendChart({ data }: { data: ReturnType<typeof getMonthlyTrend> }
       <ChartCard
         title={m.chart_trend_title({}, { locale })}
         subtitle={m.chart_trend_subtitle({}, { locale })}
-        badge={m.chart_trend_badge({}, { locale })}
       >
         <MonthlyTrendLine data={trend} />
       </ChartCard>
@@ -67,7 +66,6 @@ async function SpendingChart({ data, year, month }: {
       <ChartCard
         title={m.chart_pie_title({ month, year }, { locale })}
         subtitle={m.chart_pie_subtitle({}, { locale })}
-        badge={m.chart_pie_badge({}, { locale })}
       >
         <CategoryBreakdown data={categoryBreakdown} />
       </ChartCard>
@@ -81,7 +79,6 @@ async function BalanceChart({ data }: { data: ReturnType<typeof getAccountBalanc
       <ChartCard
         title={m.chart_balance_title({}, { locale })}
         subtitle={m.chart_balance_subtitle({}, { locale })}
-        badge={m.chart_balance_badge({}, { locale })}
       >
         <AccountBalances data={accountBalances.filter((a) => !a.is_archived)} />
       </ChartCard>
@@ -92,10 +89,10 @@ async function TopCategories({ data }: { data: ReturnType<typeof getCategoryBrea
   const locale = await getServerLocale();
   const categoryBreakdown = await data;
   return (
-      <div className="border-2 border-border bg-card p-5 shadow-brutal-sm">
-        <div className="flex items-center justify-between border-b-2 border-border pb-3">
+      <div className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-brutal-sm">
+        <div className="flex items-center justify-between border-b border-border pb-3">
           <div>
-            <h2 className="font-heading text-xs font-bold uppercase tracking-wider">
+            <h2 className="font-heading text-xs font-semibold">
               {m.chart_top_title({}, { locale })}
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -112,21 +109,20 @@ async function TopCategories({ data }: { data: ReturnType<typeof getCategoryBrea
             {categoryBreakdown.slice(0, 5).map((item, idx) => (
               <li
                 key={item.category_id}
-                className="flex items-center justify-between gap-3 border-b border-border pb-2 last:border-b-0"
+                className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-start gap-3 border-b border-border pb-2 last:border-b-0"
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="inline-flex size-6 shrink-0 items-center justify-center border-2 border-border bg-secondary font-mono text-xs font-bold">
+                  <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary font-mono text-xs font-semibold">
                     {idx + 1}
                   </span>
                   <span className="truncate font-medium">{item.name}</span>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="font-mono text-xs font-bold tabular-nums">
+                <div className="flex min-w-0 flex-col items-end gap-1 text-right">
+                  <span className="font-mono text-xs font-semibold tabular-nums">
                     {item.pct}%
                   </span>
-                  <span className="font-heading text-sm font-bold tabular-nums">
+                  <span className="max-w-full break-all font-heading text-sm font-bold tabular-nums">
                     {new Intl.NumberFormat(getNumberLocale(locale), {
-                      notation: 'compact',
                       maximumFractionDigits: 1,
                     }).format(item.amount)}
                     {m.dashboard_currency_suffix({}, { locale })}

@@ -75,7 +75,7 @@ export function LanguageSwitcher() {
             onClick={() => change(loc)}
             className={loc === safeCurrent ? 'bg-secondary/40' : undefined}
           >
-            <span className="font-heading text-xs font-bold uppercase tracking-wider">
+            <span className="font-heading text-xs font-semibold uppercase">
               {loc}
             </span>
             <span>{LABEL[loc]()}</span>

@@ -3,7 +3,6 @@ import { type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 // ListCard: shared primitive cho mobile list patterns (<md).
-// Neo-brutalism: border-2 đen, hard shadow-sm, padding gọn để thumb reach tốt.
 //
 // Layout 3 vùng rõ ràng:
 //   - header: icon + name (trên cùng, flex-row)
@@ -21,7 +20,7 @@ export function ListCard({
   return (
     <div
       className={cn(
-        'border-2 border-border bg-card p-3 shadow-brutal-sm',
+        'rounded-xl border border-border bg-card p-3',
         className,
       )}
     >

@@ -21,9 +21,17 @@ function formatCurrency(amount: number): string {
 }
 
 const PIE_COLORS = [
-  '#ff4d4d', '#f5d547', '#7fb069', '#9b7ede', '#3aa3b8',
-  '#ff7e3a', '#e36ab2', '#5dbe6f', '#d9c33a', '#7373ff',
-  '#bf5d3a', '#4dabe8', '#a5673a', '#e35d5d', '#3aa888',
+  'var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)',
+  'color-mix(in srgb, var(--chart-1) 75%, var(--card))',
+  'color-mix(in srgb, var(--chart-2) 75%, var(--card))',
+  'color-mix(in srgb, var(--chart-3) 75%, var(--card))',
+  'color-mix(in srgb, var(--chart-4) 75%, var(--card))',
+  'color-mix(in srgb, var(--chart-5) 75%, var(--card))',
+  'color-mix(in srgb, var(--chart-1) 75%, var(--foreground))',
+  'color-mix(in srgb, var(--chart-2) 75%, var(--foreground))',
+  'color-mix(in srgb, var(--chart-3) 75%, var(--foreground))',
+  'color-mix(in srgb, var(--chart-4) 75%, var(--foreground))',
+  'color-mix(in srgb, var(--chart-5) 75%, var(--foreground))',
 ];
 
 export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
@@ -44,7 +52,7 @@ export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
   }));
 
   return (
-    <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
+    <div className="grid min-w-0 gap-4 sm:grid-cols-[140px_minmax(0,1fr)]">
       <div className="h-40 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -57,8 +65,8 @@ export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
               innerRadius={32}
               outerRadius={64}
               paddingAngle={2}
-              stroke="#000"
-              strokeWidth={2}
+              stroke="var(--card)"
+              strokeWidth={1}
             >
               {pieData.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={entry.fill} />
@@ -66,10 +74,11 @@ export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
             </Pie>
             <Tooltip
               contentStyle={{
-                border: '2px solid #000',
-                borderRadius: 0,
-                boxShadow: '4px 4px 0 0 #000',
-                backgroundColor: '#fff',
+                border: '1px solid var(--border)',
+                borderRadius: 12,
+                boxShadow: 'var(--shadow-brutal-sm)',
+                backgroundColor: 'var(--popover)',
+                color: 'var(--popover-foreground)',
                 fontSize: 12,
               }}
               formatter={(value) => [
@@ -81,17 +90,17 @@ export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
         </ResponsiveContainer>
       </div>
 
-      <ul className="space-y-1.5">
+      <ul className="min-w-0 space-y-2">
         {data.slice(0, 8).map((item, idx) => {
           const Icon = getIcon(item.icon_name);
           const color = PIE_COLORS[idx % PIE_COLORS.length] ?? item.color;
           return (
             <li
               key={item.category_id}
-              className="flex items-center gap-2 text-xs"
+              className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 text-xs"
             >
               <span
-                className="inline-flex size-5 shrink-0 items-center justify-center border border-border text-white"
+                className="inline-flex size-5 shrink-0 items-center justify-center rounded-md border border-border text-white"
                 style={{ backgroundColor: color }}
                 aria-hidden="true"
               >
@@ -100,17 +109,17 @@ export function CategoryBreakdown({ data }: CategoryBreakdownProps) {
               <span className="min-w-0 flex-1 truncate font-medium">
                 {item.name}
               </span>
-              <span className="font-mono text-xs font-bold tabular-nums">
+              <span className="font-mono text-xs font-semibold tabular-nums">
                 {item.pct}%
               </span>
-              <span className="w-20 text-right font-mono text-xs text-muted-foreground tabular-nums">
+              <span className="col-span-2 col-start-2 min-w-0 break-all text-right font-mono text-xs text-muted-foreground tabular-nums">
                 {formatCurrency(item.amount)}
               </span>
             </li>
           );
         })}
         {data.length > 8 ? (
-          <li className="pt-1 text-xs text-muted-foreground">
+          <li className="break-words pt-1 text-xs text-muted-foreground">
             {m.chart_pie_more_count({ count: data.length - 8, total: formatCurrency(total) })}
           </li>
         ) : null}

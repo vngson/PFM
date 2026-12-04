@@ -3,10 +3,13 @@
 // ProfileForm: chỉnh sửa username, full_name, currency_code, locale.
 // Submit qua Server Action, dùng useActionState để hiển thị lỗi/thành công.
 
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 import { Save, User, CheckCircle2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
+import { trackFormViewport } from '@/lib/form-viewport';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
@@ -47,11 +50,14 @@ const LOCALES = [
 export function ProfileForm({ defaultValues }: ProfileFormProps) {
   const [state, formAction, pending] = useActionState(updateProfile, initialState);
 
+  const formRef = useFormErrorFocus(state?.fieldErrors);
+  useEffect(() => trackFormViewport(formRef.current), [formRef]);
+
   const fieldError = (key: string): string | undefined =>
     state?.fieldErrors?.[key]?.[0];
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)} className="space-y-4">
       {state?.error ? (
         <Alert variant="destructive">
           <AlertDescription>{state.error}</AlertDescription>
@@ -79,7 +85,7 @@ export function ProfileForm({ defaultValues }: ProfileFormProps) {
             pattern="[a-z0-9_.]{3,32}"
           />
           {fieldError('username') ? (
-            <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+            <p className="font-heading text-xs font-semibold text-destructive">
               ⚠ {fieldError('username')}
             </p>
           ) : (
@@ -99,7 +105,7 @@ export function ProfileForm({ defaultValues }: ProfileFormProps) {
             maxLength={80}
           />
           {fieldError('full_name') ? (
-            <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+            <p className="font-heading text-xs font-semibold text-destructive">
               ⚠ {fieldError('full_name')}
             </p>
           ) : null}

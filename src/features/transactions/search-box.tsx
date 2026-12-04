@@ -9,7 +9,7 @@
 // → không cần reset. Khi URL q khác cả lastUrlQ lẫn local value, tức là URL
 // đổi từ bên ngoài (back/forward, clear chip) → reset local value.
 // State (không phải ref) để React rule "no refs during render" cho phép read.
-import { useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 
@@ -39,15 +39,20 @@ export function SearchBox({ defaultValue, placeholder }: SearchBoxProps) {
   }
   const [, startTransition] = useTransition();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+  }, []);
 
   const pushQ = (next: string) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(window.location.search);
     if (next.trim()) params.set('q', next.trim());
     else params.delete('q');
     params.delete('before');
     params.delete('page');
+    // Publish q immediately so another filter cannot restore a stale query while RSC loads.
+    window.history.replaceState(null, '', `?${params.toString()}`);
     startTransition(() => {
-      router.replace(`?${params.toString()}`, { scroll: false });
+      router.refresh();
     });
   };
 

@@ -4,10 +4,11 @@
 // Submit → verifyOtpAction → nếu đúng thì server tạo session + completeUserSignup
 // → redirect /dashboard. Nếu sai → form hiển thị auth_verify_otp_invalid_code.
 //
-// Resend button gọi lại requestOtpAction với cùng email.
+// Resend button yêu cầu gửi lại mã signup với cùng email.
 import { useActionState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 
+import { BrandLogo } from '@/components/branding/brand-logo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,7 +22,10 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 
-import { verifyOtpAction, requestOtpAction, type ActionState } from './actions';
+import { verifyOtpAction, type ActionState } from './actions';
+import { resendOtpAction } from './resend-otp-action';
+import { useFormErrorFocus } from '@/lib/hooks/use-form-error-focus';
+import { submitPreservingValues } from '@/lib/form-submit';
 import { buildLocalizedHref, getLocale } from '@/lib/i18n/locale-path';
 import * as m from '@/paraglide/messages';
 
@@ -33,13 +37,13 @@ interface VerifyOtpFormProps {
 
 export function VerifyOtpForm({ email }: VerifyOtpFormProps) {
   const [state, formAction, pending] = useActionState(verifyOtpAction, initialState);
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFormErrorFocus(state?.fieldErrors);
   const tokenRef = useRef<HTMLInputElement>(null);
 
   const fieldError = (key: string): string | undefined =>
     state?.fieldErrors?.[key]?.[0];
 
-  // Neo-brutalism: shake form khi có error
+  // Shake form để báo lỗi xác thực.
   useEffect(() => {
     if (state?.error && formRef.current) {
       formRef.current.classList.remove('animate-brutal-shake');
@@ -47,23 +51,22 @@ export function VerifyOtpForm({ email }: VerifyOtpFormProps) {
       formRef.current.classList.add('animate-brutal-shake');
       tokenRef.current?.select();
     }
-  }, [state?.error]);
+  }, [formRef, state?.error]);
 
   return (
     <Card className="w-full">
       <CardHeader className="text-center">
-        <div className="mx-auto mb-2 inline-flex border-2 border-border bg-secondary px-3 py-1 shadow-brutal-sm">
-          <span className="font-heading text-xs font-bold uppercase tracking-wider">
-            MONEY 📊
-          </span>
-        </div>
+        <BrandLogo
+          variant="auth"
+          href={buildLocalizedHref('/login', getLocale())}
+        />
         <CardTitle className="text-3xl">{m.auth_verify_otp_title()}</CardTitle>
-        <CardDescription>
+        <CardDescription className="[overflow-wrap:anywhere]">
           {m.auth_verify_otp_subtitle({ email })}
         </CardDescription>
       </CardHeader>
 
-      <form ref={formRef} action={formAction} noValidate>
+      <form ref={formRef} action={formAction} onSubmit={(event) => submitPreservingValues(event, formAction)} noValidate>
         <CardContent className="space-y-4">
           <input type="hidden" name="email" value={email} />
 
@@ -90,7 +93,7 @@ export function VerifyOtpForm({ email }: VerifyOtpFormProps) {
               required
             />
             {fieldError('token') ? (
-              <p className="font-heading text-xs font-bold uppercase tracking-wide text-destructive">
+              <p className="font-heading text-xs font-semibold text-destructive">
                 ⚠ {fieldError('token')}
               </p>
             ) : null}
@@ -112,7 +115,7 @@ export function VerifyOtpForm({ email }: VerifyOtpFormProps) {
         <p className="text-sm font-medium text-muted-foreground">
           <Link
             href={buildLocalizedHref('/login', getLocale())}
-            className="font-bold text-foreground underline decoration-2 underline-offset-4 transition-colors hover:text-primary"
+            className="font-bold text-foreground underline decoration-2 underline-offset-4 transition-colors hover:text-accent-foreground"
           >
             ← {m.auth_check_email_back().replace('← ', '')}
           </Link>
@@ -122,14 +125,19 @@ export function VerifyOtpForm({ email }: VerifyOtpFormProps) {
   );
 }
 
-/** Button "Resend code" — bọc form riêng gọi requestOtpAction.
+/** Button "Resend code" — bọc form riêng gọi resendOtpAction.
  *  Phải là top-level <form>, không được nest vào form khác. */
 function ResendButton({ email }: { email: string }) {
-  const [, formAction, pending] = useActionState(requestOtpAction, initialState);
+  const [state, formAction, pending] = useActionState(resendOtpAction, null);
   return (
     <form action={formAction} className="w-full">
       <input type="hidden" name="email" value={email} />
-      <input type="hidden" name="consent" value="on" />
+      {!pending && state?.error ? (
+        <Alert variant="destructive"><AlertDescription>{state.error}</AlertDescription></Alert>
+      ) : null}
+      {!pending && state?.success ? (
+        <p role="status" className="text-center text-xs text-muted-foreground">{state.success}</p>
+      ) : null}
       <Button
         type="submit"
         variant="ghost"
@@ -137,7 +145,7 @@ function ResendButton({ email }: { email: string }) {
         disabled={pending}
         className="w-full"
       >
-        {m.auth_verify_otp_resend()}
+        {pending ? m.auth_signup_pending() : m.auth_verify_otp_resend()}
       </Button>
     </form>
   );

@@ -32,12 +32,12 @@ function FilterForm({ accounts, categories }: AdvancedFiltersProps) {
   const count = Object.values(filters).filter((value) => value !== undefined).length;
   const rawType = searchParams.get('type');
   const type = rawType === 'income' || rawType === 'expense' ? rawType : null;
-  const selectClass = 'h-10 w-full min-w-0 border-2 border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  const selectClass = 'h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
   const labelClass = 'flex min-w-0 flex-col gap-1.5 text-sm font-medium';
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(window.location.search);
     for (const [key, value] of new FormData(event.currentTarget)) {
       if (typeof value === 'string' && value) params.set(key, value);
       else params.delete(key);
@@ -67,7 +67,7 @@ function FilterForm({ accounts, categories }: AdvancedFiltersProps) {
         <ChevronDown aria-hidden="true" className={`size-4 ${expanded ? 'rotate-180' : ''}`} />
         {m.transactions_advanced_filters()}{count > 0 ? ` (${count})` : ''}
       </Button>
-      <form id={formId} hidden={!expanded} onSubmit={apply} className="space-y-4 border-2 border-border bg-card p-4 lg:col-span-3" aria-busy={pending}>
+      <form id={formId} hidden={!expanded} onSubmit={apply} className="space-y-4 rounded-xl border border-border bg-card p-4 lg:col-span-3" aria-busy={pending}>
         <fieldset disabled={pending} className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <label className={labelClass}>
             {m.transactions_form_account_label()}
